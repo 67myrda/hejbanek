@@ -235,6 +235,7 @@ textarea{min-height:90px;font-size:13px;font-family:ui-monospace,monospace}
     <div class="set">
       <div class="card">
         <label style="font-weight:800">Jak ti mám říkat (5. pád)<input type="text" id="sName"></label>
+        <label style="font-weight:800">Jak to má hlas vyslovit <span class="muted" style="font-weight:600">(píšeš foneticky, např. Mirdo)</span><input type="text" id="sSay"></label>
         <label class="sw">Mám odporové gumy<input type="checkbox" id="sBand"></label>
         <label style="font-weight:800">Délka cviků<select id="sLen"><option value="0.75">Kratší</option><option value="1">Normální</option><option value="1.25">Delší</option></select></label>
         <label style="font-weight:800">Pauza mezi cviky<select id="sRest"><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option></select></label>
@@ -414,10 +415,10 @@ const RATE=[['easy','😌 Lehké'],['ok','👍 Akorát'],['hard','😤 Těžké'
 const TESTS=[{k:'sts',n:'Vstávání ze židle za 30 s',u:'×',hi:1,h:'Kolikrát vstaneš bez rukou.'},{k:'push',n:'Kliky o linku',u:'×',hi:1,h:'Maximum v dobré technice.'},{k:'plank',n:'Prkno o stůl',u:'s',hi:1,h:'Jak dlouho vydržíš v rovné linii.'},{k:'bal',n:'Stoj na jedné noze',u:'s',hi:1,h:'Horší noha, bez opory, max. 60 s.'},{k:'reach',n:'Předklon: prsty od země',u:'cm',hi:0,h:'Vestoje, kolena rovná. 0 = dosáhneš na zem.'},{k:'kg',n:'Váha',u:'kg',hi:0,h:'Ráno, nalačno. Nepovinné.'}];
 
 /* ---------- stav ---------- */
-const DEF={v:1,u:0,name:'Myrdo',set:{voice:true,rate:1,beep:true,len:1,rest:15,band:true},lv:{},hist:{},log:[],tests:[],pick:null};
+const DEF={v:1,u:0,name:'Myrdo',sayName:'Mirdo',set:{voice:true,rate:1,beep:true,len:1,rest:15,band:true},lv:{},hist:{},log:[],tests:[],pick:null};
 let S;
 {let emb={},loc=null;try{emb=JSON.parse($('#saved').textContent||'{}')}catch(e){}try{loc=JSON.parse(localStorage.getItem('hejbanek')||localStorage.getItem('pruzina')||'null')}catch(e){}
- const src=(loc&&(loc.u||0)>(emb.u||0))?loc:emb;S={...DEF,...src,set:{...DEF.set,...(src.set||{})}}}
+ const src=(loc&&(loc.u||0)>(emb.u||0))?loc:emb;S={...DEF,...src,set:{...DEF.set,...(src.set||{})}};if(S.sayName==null)S.sayName='Mirdo'}
 const persistLocal=()=>{S.u=Date.now();try{localStorage.setItem('hejbanek',JSON.stringify(S))}catch(e){}};
 let ART=null,TTS=null;
 if(window.claude&&claude.use){claude.use('artifact').then(a=>ART=a).catch(()=>{});claude.use('tts').then(t=>TTS=t).catch(()=>{})}
@@ -521,16 +522,17 @@ const SS=window.speechSynthesis||null;let ssFail=0;
 function pickVoice(){try{const vs=SS?SS.getVoices():[];VOICE=vs.find(v=>/^cs/i.test(v.lang)&&/google/i.test(v.name))||vs.find(v=>/^cs/i.test(v.lang))||null}catch(e){}}
 if(SS){pickVoice();try{SS.addEventListener('voiceschanged',pickVoice)}catch(e){SS.onvoiceschanged=pickVoice}}
 function ttsSay(t){if(TTS)TTS.speak(t,{language:'cs',rate:S.set.rate||1}).catch(()=>{})}
-function say(t){if(!S.set.voice||!t)return;
+let sayTok=0;
+const spoken=()=>(S.sayName||S.name||'').trim();
+function utter(t){const u=new SpeechSynthesisUtterance(t);u.lang='cs-CZ';if(VOICE)u.voice=VOICE;u.rate=S.set.rate||1;u.volume=1;
+  u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled'){ssFail++;if(ssFail>1)ttsSay(t)}};u.onstart=()=>{ssFail=0};return u}
+/* Text se rozdělí na věty a pošle do fronty; nová fáze cvičení předchozí řeč utne (flush). */
+function say(t,flush=true){if(!S.set.voice||!t)return;
   if(!SS||ssFail>1){ttsSay(t);return}
   try{if(!VOICE)pickVoice();
-    const u=new SpeechSynthesisUtterance(t);u.lang='cs-CZ';if(VOICE)u.voice=VOICE;u.rate=S.set.rate||1;u.volume=1;
-    u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled'){ssFail++;ttsSay(t)}};
-    u.onstart=()=>{ssFail=0};
-    if(SS.speaking||SS.pending){SS.cancel();setTimeout(()=>SS.speak(u),80)}else SS.speak(u);
-    if(SS.paused)SS.resume()}catch(e){ssFail++;ttsSay(t)}}
-/* Chrome na Androidu po ~15 s ticha řeč "uspí"; udržuj ji vzhůru */
-setInterval(()=>{try{if(SS&&SS.speaking&&!SS.paused){SS.pause();SS.resume()}}catch(e){}},10000);
+    const parts=String(t).split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean),tok=++sayTok;
+    const go=()=>{if(tok!==sayTok)return;parts.forEach(p=>SS.speak(utter(p)))};
+    if(flush&&(SS.speaking||SS.pending)){SS.cancel();setTimeout(go,150)}else go()}catch(e){ssFail++;ttsSay(t)}}
 function beep(f=880,d=.12){if(!S.set.beep||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.0001,AC.currentTime);g.gain.exponentialRampToValueAtTime(.35,AC.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d+.02)}catch(e){}}
 function initAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
 
@@ -539,7 +541,7 @@ let R=null,WL=null;
 async function wake(on){try{if(on&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen')}else if(WL){await WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(R&&!document.hidden)wake(true)});
 function start(ty,quick){initAudio();const pl=plan(ty,quick),rest=quick?10:(ty==='F'?10:S.set.rest||15);
-  const steps=[{k:'prep',dur:6,i:0}];pl.forEach((x,i)=>{steps.push({k:'work',dur:x.dur,i});if(i<pl.length-1)steps.push({k:'rest',dur:rest,i:i+1})});
+  const steps=[{k:'prep',dur:12,i:0}];pl.forEach((x,i)=>{steps.push({k:'work',dur:x.dur,i});if(i<pl.length-1)steps.push({k:'rest',dur:rest,i:i+1})});
   R={ty,quick,pl,steps,si:-1,t:0,paused:false,last:performance.now(),rated:{},doneIdx:new Set(),secs:0};
   $('#player').hidden=false;$('#plAnim').className='pl-anim g-'+ty;$('#ringF').style.stroke=`var(--${ty}2)`;
   $('#segs').innerHTML=pl.map(()=>'<i><b></b></i>').join('');wake(true);
@@ -556,9 +558,9 @@ function nextStep(d=1){R.si+=d;if(R.si>=R.steps.length)return finish();if(R.si<0
   $('#plSide').textContent=st.k==='work'&&x.ex.sides?'Pravá strana':st.k==='work'&&x.ex.dirs?'Dozadu':'';
   const nx=R.pl[st.i+1];$('#plNext').textContent=st.k==='work'?(nx?'Potom: '+nx.ex.n:'Poslední cvik, dej do toho všechno!'):'';
   const rt=$('#plRate');if(st.k==='rest'){const pid=R.pl[st.i-1].ex.id;rt.hidden=false;rt.innerHTML=`<p>Jak šel cvik ${esc(R.pl[st.i-1].ex.n)}?</p>`+RATE.map(([k,t])=>`<button data-r="${k}" data-id="${pid}" aria-pressed="${R.rated[pid]===k}">${t}</button>`).join('')}else rt.hidden=true;
-  if(st.k==='prep')say(`Jdeme na to, ${S.name}. První cvik: ${x.ex.n}.`);
-  else if(st.k==='rest')say(`Pauza. Další: ${x.ex.n}.`);
-  else{say(`${x.ex.n}. ${x.ex.cue[0]}`);beep(1046,.25)}}
+  if(st.k==='prep')say(`Jdeme na to, ${spoken()}. První cvik: ${x.ex.n}. ${x.ex.why||''}`);
+  else if(st.k==='rest')say(`Pauza. Další cvik: ${x.ex.n}. ${x.ex.why||''}`);
+  else{beep(1046,.25);say(`${x.ex.n}. ${x.ex.cue.join(' ')}`)}}
 $('#plRate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;R.rated[b.dataset.id]=b.dataset.r;$$('#plRate button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.r==='pain')toast('Díky. Appka ten cvik příště zlehčí.')});
 function tick(now){if(!R)return;const dt=Math.min(.25,(now-R.last)/1000);R.last=now;
   if(!R.paused){R.t+=dt;const st=R.steps[R.si];if(st.k==='work')R.secs+=dt;
@@ -568,7 +570,7 @@ function tick(now){if(!R)return;const dt=Math.min(.25,(now-R.last)/1000);R.last=
     if(st.k==='work'&&!R.half&&R.t>=st.dur/2){R.half=true;
       if(x.ex.sides){say('Vyměň stranu.');beep(880,.2);$('#plSide').textContent='Levá strana'}
       else if(x.ex.dirs){say('Změň směr, teď dopředu.');$('#plSide').textContent='Dopředu'}
-      else if(x.ex.cue[1]&&st.dur>=30)say(x.ex.cue[1])}
+      else if(st.dur>=30)say('Polovina, jen tak dál.',false)}
     $('#plNum').textContent=sec;$('#ringF').style.strokeDashoffset=(552.9*(1-left/st.dur)).toFixed(1);
     const segs=$$('#segs b');segs.forEach((b,i)=>{b.style.width=i<st.i||(i===st.i&&st.k==='rest'&&false)?'100%':i===st.i&&st.k==='work'?(100*R.t/st.dur)+'%':(i<st.i?'100%':'0')});
     if(left<=0){if(st.k==='work')R.doneIdx.add(st.i);nextStep()}}
@@ -579,7 +581,7 @@ $('#plBack').addEventListener('click',()=>{if(!R)return;let i=R.si-1;while(i>0&&
 $('#plEnd').addEventListener('click',()=>{if(R){if(R.doneIdx.size)finish();else closePlayer()}});
 document.addEventListener('keydown',e=>{if(!R)return;if(e.code==='Space'){e.preventDefault();$('#plPause').click()}if(e.code==='ArrowRight')$('#plSkip').click();if(e.code==='ArrowLeft')$('#plBack').click()});
 function closePlayer(){R=null;$('#player').hidden=true;wake(false);try{speechSynthesis.cancel()}catch(e){}try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
-function finish(){const r=R;closePlayer();if(!r)return;say(`Hotovo. Skvělá práce, ${S.name}!`);beep(1318,.35);
+function finish(){const r=R;closePlayer();if(!r)return;say(`Hotovo. Skvělá práce, ${spoken()}!`);beep(1318,.35);
   const items=r.pl.filter((x,i)=>r.doneIdx.has(i)).map(x=>x.ex.id),uniq=[...new Set(items)];
   const sum={ty:r.ty,q:r.quick?1:0,secs:Math.round(r.secs),rated:{...r.rated},ids:uniq};showSummary(sum)}
 function outcome(id,r){const l=lvOf(id),max=EX[id].lv.length,h=S.hist[id]||[];
@@ -623,12 +625,12 @@ $('#tSave').addEventListener('click',()=>{const r={d:dk()};let any=false;TESTS.f
   if(!any){toast('Vyplň aspoň jedno pole.');return}S.tests.push(r);persistLocal();renderProg();toast('Test uložen. Další za 4 týdny!');setTimeout(persist,1500)});
 
 /* ---------- nastavení ---------- */
-function renderSet(){const s=S.set;$('#sName').value=S.name;$('#sBand').checked=s.band;$('#sLen').value=String(s.len);$('#sRest').value=String(s.rest);$('#sVoice').checked=s.voice;$('#sRate').value=s.rate;$('#sRateV').textContent=s.rate+'×';$('#sBeep').checked=s.beep;
+function renderSet(){const s=S.set;$('#sName').value=S.name;$('#sSay').value=S.sayName||'';$('#sBand').checked=s.band;$('#sLen').value=String(s.len);$('#sRest').value=String(s.rest);$('#sVoice').checked=s.voice;$('#sRate').value=s.rate;$('#sRateV').textContent=s.rate+'×';$('#sBeep').checked=s.beep;
   pickVoice();$('#sVoiceInfo').textContent=VOICE?'Hlas: '+VOICE.name+' ('+VOICE.lang+')':TTS?'Použiju hlas Claude.':'Český hlas jsem v zařízení nenašel. Na Androidu: Nastavení → Převod textu na řeč → Google → nainstalovat češtinu.';
   $('#sDump').value=JSON.stringify(S)}
-const setChg=()=>{S.name=$('#sName').value.trim()||'Myrdo';Object.assign(S.set,{band:$('#sBand').checked,len:+$('#sLen').value,rest:+$('#sRest').value,voice:$('#sVoice').checked,rate:+$('#sRate').value,beep:$('#sBeep').checked});$('#sRateV').textContent=S.set.rate+'×';persistLocal();$('#sDump').value=JSON.stringify(S);clearTimeout(setChg.t);setChg.t=setTimeout(persist,4000)};
-['#sName','#sBand','#sLen','#sRest','#sVoice','#sRate','#sBeep'].forEach(s=>$(s).addEventListener('change',setChg));
-$('#sTest').addEventListener('click',()=>{initAudio();beep();say(`Ahoj ${S.name}, tohle je tvůj trenér. Jdeme cvičit!`)});
+const setChg=()=>{S.name=$('#sName').value.trim()||'Myrdo';S.sayName=$('#sSay').value.trim();Object.assign(S.set,{band:$('#sBand').checked,len:+$('#sLen').value,rest:+$('#sRest').value,voice:$('#sVoice').checked,rate:+$('#sRate').value,beep:$('#sBeep').checked});$('#sRateV').textContent=S.set.rate+'×';persistLocal();$('#sDump').value=JSON.stringify(S);clearTimeout(setChg.t);setChg.t=setTimeout(persist,4000)};
+['#sName','#sSay','#sBand','#sLen','#sRest','#sVoice','#sRate','#sBeep'].forEach(s=>$(s).addEventListener('change',setChg));
+$('#sTest').addEventListener('click',()=>{initAudio();beep();say(`Ahoj ${spoken()}, tohle je tvůj trenér. Jdeme cvičit!`)});
 $('#sCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#sDump').value);toast('Záloha zkopírována.')}catch(e){$('#sDump').select();toast('Označeno, zkopíruj ručně.')}});
 $('#sImport').addEventListener('click',()=>{try{const o=JSON.parse($('#sImp').value);if(!o||!Array.isArray(o.log))throw 0;S={...DEF,...o,set:{...DEF.set,...(o.set||{})}};persistLocal();persist();toast('Obnoveno.');renderSet()}catch(e){toast('Tohle nevypadá jako záloha z Hejbánka.')}});
 $('#sReset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c){S=JSON.parse(JSON.stringify(DEF));persistLocal();persist();toast('Smazáno.');delete b.dataset.c;b.textContent='Smazat všechna data';renderSet()}else{b.dataset.c=1;b.textContent='Opravdu? Klepni znovu'}});
