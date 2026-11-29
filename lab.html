@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hejbánek – laboratoř postavičky</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf4,#15122a);--card:light-dark(#ffffff,#211d3c);--ink:light-dark(#1d1a33,#f5f2ff);--soft:light-dark(#6b6785,#b8b2d8);--line:light-dark(#efe8f6,#342e57);
+--A1:#1fd0b9;--A2:#0a8ea2;--B1:#ff9150;--B2:#ff4b4b;--C1:#f6619f;--C2:#a8358f;--F1:#ffcb3d;--F2:#ff8a1a;--band:#1d1a33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;padding:16px max(3vw,14px) 40px}
+h1,h2{font-family:"Baloo 2",sans-serif;line-height:1.05;margin:0 0 8px}h1{font-size:clamp(30px,5vw,44px)}
+.g-A{background:linear-gradient(140deg,var(--A1),var(--A2))}.g-B{background:linear-gradient(140deg,var(--B1),var(--B2))}.g-C{background:linear-gradient(140deg,var(--C1),var(--C2))}.g-F{background:linear-gradient(140deg,var(--F1),var(--F2))}
+.pilot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin:14px 0 26px}
+.pane{position:relative;border-radius:22px;overflow:hidden;min-height:320px}.pane svg{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-weight:700}
+.ctl button{min-height:44px;padding:8px 18px;border-radius:14px;background:var(--ink);color:var(--bg);border:0;font:inherit;font-weight:800}
+#phase{position:absolute;top:14px;left:14px;background:rgba(0,0,0,.25);color:#fff;font-weight:800;padding:5px 14px;border-radius:999px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.cell{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:6px;align-items:end}.cell .pane{min-height:190px}.cell .small{min-height:100px}.cell b{grid-column:1/-1}
+.muted{color:var(--soft)}
+/* figure */
+.fg .bd{stroke:#fff;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fg .far{opacity:.5}.fg.front .far{opacity:1}
+.fg .hd{fill:#fff}
+.fg .pr{fill:rgba(255,255,255,.28)}
+.fg .gr{stroke:rgba(255,255,255,.55);stroke-width:3}
+.fg .sh{fill:rgba(0,0,0,.14)}
+.fg .bn{stroke:var(--band);stroke-width:3.5;stroke-linecap:round;opacity:.8}
+
+@media(max-width:700px){.pilot{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<h1>Hejbánek – laboratoř postavičky</h1>
+<p class="muted">Fáze 2: nová kreslená postava nad stejnou kostrou jako v appce. Velký obrázek = nová, malý = stará tyčková. Appka se zatím nemění.</p>
+<h2>Pilot: vstávání ze židle</h2>
+<div class="pilot"><div class="pane g-B" style="min-height:min(60vh,520px)"><svg class="fg" id="pilot"></svg><div id="phase"></div></div>
+<div><div class="pane g-B small" style="min-height:200px"><svg class="fg" id="pilotOld"></svg></div>
+<div class="ctl"><button id="pp">⏸ Pauza</button><label>Rychlost <span id="spdv">1×</span><br><input id="spd" type="range" min="0.25" max="2" step="0.25" value="1"></label></div></div></div>
+<h2>Základní pózy</h2>
+<div class="grid" id="grid"></div>
+<script>
+{
+/* ---------- postavička: kinematika ---------- */
+const RD=Math.PI/180,dir=a=>[Math.sin(a*RD),Math.cos(a*RD)];
+const mv=(P,a,l)=>{const d=dir(a);return[P[0]+d[0]*l,P[1]+d[1]*l]};
+const L={t:62,n:8,hr:12,ua:29,fa:27,th:41,sh:39,ft:14};
+const BASE={x:150,y:147,t:180,hd:180,ar:0,hx:0,ua1:4,fa1:8,ua2:-4,fa2:2,th1:2,sh1:2,th2:-2,sh2:-2};
+function ik(B,T,l1,l2,bend){const dx=T[0]-B[0],dy=T[1]-B[1];let d=Math.hypot(dx,dy);d=Math.max(Math.abs(l1-l2)+.5,Math.min(l1+l2-.3,d));const base=Math.atan2(dx,dy)/RD;const c=(l1*l1+d*d-l2*l2)/(2*l1*d);const al=Math.acos(Math.max(-1,Math.min(1,c)))/RD;const a1=base+bend*al;const J=mv(B,a1,l1);return[a1,Math.atan2(T[0]-J[0],T[1]-J[1])/RD]}
+function mirror(p){const m=2*p.t,q={...p};const all=p.sym===1;
+  if(all){q.ua2=m-p.ua1;q.fa2=m-p.fa1;if(p.h1){q.h2=Array.isArray(p.h1)?[2*p.x-p.h1[0],p.h1[1]]:{r:p.h1.r==='s1'?'s2':p.h1.r,x:-p.h1.x,y:p.h1.y};q.eb2=p.eb1}}
+  q.th2=m-p.th1;q.sh2=m-p.sh1;return q}
+function solve(p){
+  if(p.front&&p.sym)p=mirror(p);
+  const F=!!p.front,o=dir(p.t-90);
+  let H=[p.x,p.y],S=mv(H,p.t,L.t);
+  const sw=F?14:0,hw=F?8:0;
+  const H1=[H[0]+o[0]*hw,H[1]+o[1]*hw],H2=[H[0]-o[0]*hw,H[1]-o[1]*hw];
+  const leg=(Hi,i)=>{let a,b;const k=p['k'+i];if(k){[a,b]=ik(Hi,k,L.th,L.sh,p['kb'+i]??1)}else{a=p['th'+i];b=p['sh'+i]}
+    const K=mv(Hi,a,L.th),A=mv(K,b,L.sh);const fa=p['f'+i]??(F?b+(i===1?55:-55):b+90);return{K,A,T:mv(A,fa,F?8:L.ft)}};
+  const l1=leg(H1,1),l2=leg(H2,2);
+  if(p.an){const A=p.an==='a1'?l1.A:l2.A,dx=p.ax-A[0],dy=p.ay-A[1];[H,S,H1,H2,l1.K,l1.A,l1.T,l2.K,l2.A,l2.T].forEach(P=>{P[0]+=dx;P[1]+=dy})}
+  const S1=[S[0]+o[0]*sw,S[1]+o[1]*sw],S2=[S[0]-o[0]*sw,S[1]-o[1]*sw];
+  const J={h:H,s:S,s1:S1,s2:S2,a1:l1.A,a2:l2.A,t1:l1.T,t2:l2.T,k1:l1.K};
+  const tg=sp=>Array.isArray(sp)?sp:[J[sp.r][0]+sp.x,J[sp.r][1]+sp.y];
+  const arm=(Si,i)=>{let a,b;const h=p['h'+i];if(h){[a,b]=ik(Si,tg(h),L.ua,L.fa,(p['eb'+i]??-1)*(F&&i===2?-1:1))}else{a=p['ua'+i];b=p['fa'+i]}const E=mv(Si,a,L.ua);return{E,W:mv(E,b,L.fa)}};
+  const a1=arm(S1,1),a2=arm(S2,2);
+  const N=mv(S,p.hd,L.n),C=mv(S,p.hd,L.n+L.hr);C[0]+=p.hx||0;N[0]+=(p.hx||0)/2;
+  J.w1=a1.W;J.w2=a2.W;
+  return{p,H,S,S1,S2,H1,H2,N,C,l1,l2,a1,a2,J}}
+function lerpP(a,b,u){const o={};for(const k in a){const va=a[k],vb=b[k];
+  if(typeof va==='number'&&typeof vb==='number')o[k]=va+(vb-va)*u;
+  else if(Array.isArray(va)&&Array.isArray(vb))o[k]=[va[0]+(vb[0]-va[0])*u,va[1]+(vb[1]-va[1])*u];
+  else if(va&&vb&&typeof va==='object'&&typeof vb==='object')o[k]={r:va.r,x:va.x+(vb.x-va.x)*u,y:va.y+(vb.y-va.y)*u};
+  else o[k]=va}return o}
+function poseAt(ex,tm){tm=Math.max(0,tm||0);const fr=ex._fr,n=fr.length;if(n===1)return fr[0];
+  const ease=ex.lin?(u=>u):(u=>u*u*(3-2*u));
+  if(ex.seg){const tot=ex.seg.reduce((a,b)=>a+b,0);let t=tm%tot;for(let i=0;i<n;i++){const d=ex.seg[i];if(t<d||i===n-1)return lerpP(fr[i],fr[(i+1)%n],d?ease(Math.min(1,t/d)):1);t-=d}}
+  const segs=2*(n-1),d=(ex.dur||3)/segs,k=Math.floor(tm/d)%segs,u=ease((tm%d)/d);
+  const i=k<n-1?k:segs-k,j=k<n-1?k+1:segs-k-1;return lerpP(fr[i],fr[j],u)}
+
+/* ---------- rekvizity ---------- */
+const G=232;
+function props(list){return(list||[]).map(s=>{const[k,v]=s.split(':'),x=+v;switch(k){
+  case'wall':return`<rect class="pr" x="${x}" y="18" width="16" height="${G-18}" rx="3"/>`;
+  case'wallBack':return`<rect class="pr" x="70" y="18" width="160" height="${G-18}" rx="10" style="opacity:.5"/>`;
+  case'chair':return`<rect class="pr" x="${x}" y="190" width="48" height="7" rx="3"/><rect class="pr" x="${x}" y="124" width="6" height="73" rx="3"/><rect class="pr" x="${x+2}" y="197" width="5" height="${G-197}"/><rect class="pr" x="${x+41}" y="197" width="5" height="${G-197}"/>`;
+  case'chairBack':return`<rect class="pr" x="${x}" y="122" width="6" height="75" rx="3"/><rect class="pr" x="${x}" y="190" width="46" height="7" rx="3"/><rect class="pr" x="${x}" y="197" width="5" height="${G-197}"/><rect class="pr" x="${x+40}" y="197" width="5" height="${G-197}"/>`;
+  case'table':return`<rect class="pr" x="${x}" y="148" width="90" height="8" rx="3"/><rect class="pr" x="${x+6}" y="156" width="6" height="${G-156}"/><rect class="pr" x="${x+78}" y="156" width="6" height="${G-156}"/>`;
+  case'door':return`<rect class="pr" x="${x-4}" y="22" width="9" height="${G-22}" rx="2"/><rect class="pr" x="${x-4}" y="22" width="90" height="8"/>`;
+  case'mat':return`<rect x="44" y="${G-4}" width="232" height="6" rx="3" fill="rgba(255,255,255,.45)"/>`;
+  case'bottle':return`<circle class="pr" cx="${x}" cy="222" r="9" style="fill:rgba(255,255,255,.5)"/>`;
+  case'anchor':return`<circle cx="${x}" cy="112" r="5" fill="var(--band)" opacity=".7"/>`;
+  default:return''}}).join('')}
+
+/* ---------- cviky ---------- */
+const SIT={x:122,y:186,t:178,hd:180,th1:88,sh1:2,th2:86,sh2:0};
+const SUP={x:160,y:221,t:-90,hd:-90};
+const TT={th1:180,sh1:90,th2:178,sh2:88};
+const KNEE='Koleno: jen do bezbolestného rozsahu (max. 3/10). Pokud bolí, ohodnoť „Bolelo“.';
+const EX={
+f_ankle:{why:'Rozhýbe kotník a prokrví chodidlo i lýtko. Ráno připraví chodidlo na první došlap, takže ten méně bolí.',n:'Pumpování kotníkem',day:'F',sides:1,props:['chair:94'],base:{...SIT,th1:78,sh1:52,h1:{r:'h',x:30,y:-4},h2:{r:'h',x:27,y:-4}},fr:[{f1:38},{f1:140}],dur:2.4,
+  cue:['Špičku přitáhni k sobě a pak ji propni.','Klidně to dělej ještě v posteli.'],lv:['Pomalu, menší rozsah','Celý rozsah','Přidej kroužky kotníkem','Kresli špičkou abecedu']},
+f_towel:{why:'Protahuje plantární fascii (vazivovou ploténku na spodu chodidla) a lýtko, tedy přesně to, co stojí za ranní bolestí paty.',n:'Natažení chodidla ručníkem',day:'F',sides:1,props:['chair:94'],base:{...SIT,th1:86,sh1:84,h1:[170,168],h2:[168,170],eb1:1,eb2:1},band:[['w1','t1']],fr:[{t:172,f1:150},{t:163,f1:168}],dur:4,
+  cue:['Ručník přes přední část chodidla, prsty přitáhni k sobě.','Ucítíš tah v chodidle a v lýtku.'],lv:['Koleno lehce pokrčené','Noha natažená','Výdrž 30 s','Opakuj 3× za sebou']},
+f_roll:{why:'Masíruje a uvolňuje plosku nohy. Snižuje napětí fascie a ranní bolest při došlapu.',n:'Rolování chodidla po lahvi',day:'F',sides:1,props:['chair:94','bottle:182'],base:{...SIT,f1:92,h1:{r:'h',x:30,y:-4},h2:{r:'h',x:27,y:-4}},fr:[{k1:[160,207]},{k1:[196,207]}],dur:2.6,
+  cue:['Pomalu přejížděj od paty k prstům.','Tlak jen příjemný, nikdy bolestivý.'],lv:['Měkký míček','Lahev s vodou','Studená lahev z lednice','Pomalejší tah, víc tlaku']},
+f_calf:{why:'Protahuje lýtkový sval a Achillovu šlachu. Zkrácené lýtko tahá za patu a bolest chodidla zhoršuje.',n:'Protažení lýtka o stěnu',day:'F',sides:1,props:['wall:236'],base:{t:160,hd:164,h1:[236,100],h2:[236,104],k1:[195,227],k2:[118,227],f2:90,f1:90},fr:[{x:160,y:160},{x:167,y:162,t:156}],dur:4,
+  cue:['Zadní pata zůstává na zemi.','Pánev posouvej ke stěně, zadní noha napnutá.'],lv:['Krátký krok','Delší krok','Zadní koleno lehce pokrčené (spodní lýtko)','Výdrž 30 s']},
+s_calf:{why:'Posiluje lýtka a chodidlo. Pomalé spouštění paty je osvědčený cvik na bolest paty a zlepšuje i stabilitu při chůzi.',n:'Výpony s pomalým spouštěním',day:'B',props:['chairBack:198'],base:{x:165,h1:[198,124],h2:[198,126]},fr:[{y:147,f1:90,f2:90},{y:139,f1:50,f2:50},{y:139,f1:50,f2:50}],seg:[1,.6,2.6],
+  cue:['Nahoru rychle, dolů pomalu na tři doby.','Váha přes palec, kotník nepadá ven.'],lv:['Oboustranně s oporou','Spouštění na 4 doby','Paty dolů z hrany schodu','Jednonož s oporou']},
+m_chin:{why:'Vrací hlavu zpátky nad ramena a posiluje hluboké svaly krku. Ulevuje bolesti za krkem od sezení u tabletu.',n:'Zasunutí brady',day:'A',props:['chair:94'],base:{...SIT,h1:{r:'h',x:30,y:-4},h2:{r:'h',x:27,y:-4}},fr:[{hx:4,hd:176},{hx:-6,hd:186}],dur:3,
+  cue:['Zasuň bradu dozadu, jako bys dělal dvojitou bradu.','Temeno táhni ke stropu, ramena dole.'],lv:['Vsedě','Vestoje zády u zdi','S výdrží 5 s','Prsty lehce tlačí na bradu']},
+m_circ:{why:'Promazává ramenní klouby a postupně zvětšuje jejich rozsah. Je to rozcvička pro všechno, co děláš nad hlavou.',n:'Kroužení pažemi',day:'A',dirs:1,lin:1,base:{},fr:[{ua1:0,fa1:0,ua2:0,fa2:0},{ua1:90,fa1:90,ua2:90,fa2:90},{ua1:180,fa1:180,ua2:180,fa2:180},{ua1:270,fa1:270,ua2:270,fa2:270},{ua1:360,fa1:360,ua2:360,fa2:360}],seg:[.8,.8,.8,.8,0],
+  cue:['Jen v rozsahu, který nebolí.','V půlce změníš směr.'],lv:['Malé kroužky','Střední kruhy','Velké kruhy','Velké kruhy střídavě']},
+m_angel:{why:'Zlepšuje pohyblivost ramen a hrudní páteře a posiluje svaly mezi lopatkami. Bojuje proti kulatým zádům a předsunutým ramenům.',n:'Anděl u zdi',day:'A',props:['wallBack:0'],base:{front:1,sym:1,th1:5,sh1:4},fr:[{ua1:92,fa1:178},{ua1:150,fa1:166}],dur:4,
+  cue:['Bedra a lopatky drž u zdi.','Paže posouvej nahoru jen do bezbolestného rozsahu.','Ramena tlač dolů od uší.'],lv:['Kousek od zdi','Záda u zdi','Záda i lokty u zdi','S výdrží nahoře 3 s']},
+m_catcow:{why:'Rozhýbe páteř obratel po obratli a uvolní ztuhlá záda po sezení. Je to šetrná verze jógové kočky, bez klečení.',n:'Kočka a kráva vestoje',day:'A',base:{x:140,y:155,t:128,k1:[152,227],k2:[148,227],h1:[176,172],h2:[173,174]},fr:[{ar:16,hd:100},{ar:-12,hd:148,t:132}],dur:5,
+  cue:['Ruce na stehnech, kolena lehce pokrčená.','Výdech: kulatá záda. Nádech: hrudník dopředu.'],lv:['Malý rozsah','Plný rozsah','Pomalu, na 4 doby','S hlubokým dechem']},
+m_door:{why:'Protahuje prsní svaly, které po letech u stolu táhnou ramena dopředu. Pomáhá ramenům vrátit se do správné polohy.',n:'Protažení hrudníku ve dveřích',day:'A',sides:1,props:['door:126'],base:{k1:[186,227],k2:[146,227],h1:[128,68],eb1:1,ua2:2,fa2:6},fr:[{x:150,y:150,t:180,hd:180},{x:164,y:152,t:173,hd:174}],dur:4,
+  cue:['Předloktí opři o zárubeň, loket v úrovni ramene.','Hrudník posouvej jemně vpřed, nikdy přes bolest.'],lv:['Loket níž pod ramenem','Loket v úrovni ramene','Loket výš','Delší krok vpřed']},
+m_hip:{why:'Protahuje přední stranu kyčle, kterou dlouhé sezení zkracuje. Ulevuje bedrům a prodlužuje krok.',n:'Protažení kyčle s oporou',day:'A',sides:1,props:['chairBack:196'],base:{h1:[195,124],h2:[195,126],k1:[185,227],k2:[108,227],f2:58},fr:[{x:148,y:160,t:180,hd:180},{x:158,y:166,t:184,hd:182}],dur:5,
+  cue:['Podsaď pánev, jako bys schovával ocas.','Přední koleno jen lehce pokrčené, žádný hluboký výpad.','Zadní noha zůstává napnutá.'],lv:['Krátký krok','Delší krok','Víc podsazená pánev','S paží nad hlavou'],safe:KNEE},
+m_ham:{why:'Protahuje zadní stranu stehen. Zkrácené hamstringy tahají za pánev a přetěžují záda i kolena.',n:'Zadní strana stehen s gumou',day:'A',sides:1,props:['mat:0'],base:{...SUP,th2:90,sh2:90,h1:[136,178],h2:[134,180],eb1:1,eb2:1},band:[['w1','t1']],fr:[{th1:140,sh1:140},{th1:164,sh1:164}],dur:5,
+  cue:['Gumu nebo ručník dej přes chodidlo.','Druhá noha leží volně na zemi.','Táhni jemně a klidně dýchej.'],lv:['Koleno pokrčené','Skoro natažená noha','Natažená noha','Plus přitažená špička']},
+m_roll:{why:'Rozhýbe celou páteř, protáhne záda i zadní stranu nohou a naučí tě uvolnit krk.',n:'Rolování páteře dolů',day:'A',base:{k1:[152,227],k2:[148,227]},fr:[{x:150,y:148,t:180,hd:180,ar:0,ua1:3,fa1:6,ua2:-3,fa2:0},{x:146,y:150,t:118,hd:96,ar:12,ua1:4,fa1:8,ua2:2,fa2:6},{x:139,y:152,t:58,hd:24,ar:16,ua1:10,fa1:60,ua2:8,fa2:56}],dur:8,
+  cue:['Obratel po obratli dolů, hlava visí volně.','Kolena měkká.','Nahoru pomalu, hlava jde poslední.'],lv:['Do půlky','K holením','Ke kotníkům','Dlaněmi k zemi'],safe:'Při bolesti zad jen do půlky.'},
+s_sit:{why:'Posiluje stehna a hýždě, tedy svaly, díky kterým v každém věku lehce vstaneš, vyjdeš schody a udržíš rovnováhu. Pro samostatnost ve stáří je to cvik číslo jedna.',n:'Vstávání ze židle',day:'B',props:['chair:94'],base:{k1:[166,227],k2:[163,227],h1:{r:'s',x:14,y:16},h2:{r:'s',x:12,y:18}},fr:[{x:122,y:186,t:172,hd:172},{x:132,y:182,t:138,hd:150},{x:162,y:148,t:180,hd:180}],dur:5,
+  cue:['Nohy na šířku pánve, váha na patách.','Kolena míří nad špičky, nepadají dovnitř.','Dolů pomalu, nahoru s výdechem.'],lv:['S pomocí rukou','Bez rukou, ruce na hrudi','Spouštění na 3 doby','S batohem v náručí'],safe:KNEE},
+s_push:{why:'Posiluje prsní svaly, ramena a tricepsy a zpevňuje trup. Na stěně je šetrný k ramenům a dá se postupně ztěžovat.',n:'Kliky o stěnu',day:'B',props:['wall:236'],base:{an:'a1',ax:135,ay:227,h1:[236,100],h2:[236,103],f1:58,f2:58},fr:[{t:160,hd:160,th1:-20,sh1:-20,th2:-21,sh2:-21},{t:149,hd:150,th1:-31,sh1:-31,th2:-32,sh2:-32}],dur:3,
+  cue:['Tělo drž rovně jako prkno.','Lokty míří šikmo dozadu, ne do stran.','Dolů pomalu, nahoru s výdechem.'],lv:['O stěnu','O kuchyňskou linku','O opěradlo gauče nebo nižší stůl','Klasický klik na zemi (bez klečení)']},
+s_row:{why:'Posiluje záda a svaly mezi lopatkami, tedy protiváhu ke klikům. Narovnává držení těla a chrání ramena.',n:'Přitahování gumy',day:'B',band1:1,props:['door:270','anchor:266'],base:{x:150,y:150,k1:[152,227],k2:[148,227]},band:[['w1',[266,112]]],fr:[{h1:[206,114],h2:[204,116],t:178,hd:178},{h1:[168,128],h2:[166,130],t:182,hd:181}],dur:3,
+  cue:['Lopatky stáhni k sobě a dolů.','Lokty veď podél těla.','Ramena nekrč k uším.'],lv:['Lehká guma','Střední guma','Krok dál od dveří','Výdrž 2 s v přítahu']},
+s_bridge:{why:'Posiluje hýždě a zadní stranu stehen a koleno přitom nezatěžuje. Silné hýždě odlehčí kolenům i bedrům.',n:'Mostík',day:'B',props:['mat:0'],base:{k1:[205,227],k2:[202,228],h1:[128,227],h2:[124,228]},fr:[{x:150,y:221,t:-90,hd:-90},{x:150,y:196,t:-68,hd:-74}],dur:4,
+  cue:['Zatlač paty do podložky.','Zvedni pánev, až tělo tvoří rovnou čáru.','Neprohýbej se v bedrech.'],lv:['Oboustranný','Výdrž 3 s nahoře','S gumou nad koleny','Jednonož (střídej)']},
+s_hinge:{why:'Naučí tě předklánět se z kyčlí a posiluje hýždě, zadní stranu stehen i svaly podél páteře. Chrání záda, když zvedáš něco ze země.',n:'Předklon s rovnými zády',day:'B',base:{k1:[152,227],k2:[148,227],h1:{r:'h',x:4,y:-6},h2:{r:'h',x:2,y:-4}},fr:[{x:150,y:148,t:180,hd:180},{x:134,y:152,t:108,hd:112}],dur:4,
+  cue:['Zadek posílej dozadu, záda zůstávají rovná.','Kolena jen lehce pokrčená.','Nahoru zatni hýždě.'],lv:['Ruce v bok','Ruce zkřížené na hrudi','Ruce za hlavou','S batohem v rukou']},
+s_apart:{why:'Posiluje zadní část ramen a svaly mezi lopatkami. Vyrovnává předsunutá ramena a ulevuje šíji.',n:'Roztahování gumy',day:'B',band1:1,props:[],base:{front:1,sym:1,th1:5,sh1:4},band:[['w1','w2']],fr:[{h1:{r:'s1',x:-8,y:22}},{h1:{r:'s1',x:52,y:4}}],dur:3,
+  cue:['Paže před sebou v úrovni ramen.','Roztáhni gumu k hrudníku, lopatky k sobě.'],lv:['Lehká guma','Střední guma','Užší úchop','Výdrž 2 s']},
+s_ytw:{why:'Posiluje dolní část trapézu a zadní ramena, guma není potřeba. Pomáhá narovnat hrudník a zlepšuje pohyb paží nad hlavou.',n:'Zvedání paží do Y v předklonu',day:'B',noBand:1,base:{x:136,y:152,t:122,hd:128,k1:[152,227],k2:[148,227]},fr:[{ua1:10,fa1:10,ua2:6,fa2:6},{ua1:138,fa1:138,ua2:134,fa2:134}],dur:3,
+  cue:['Předklon z kyčlí, záda rovná.','Paže zvedej šikmo vpřed do písmene Y, palce nahoru.'],lv:['Bez zátěže','S lahvemi vody','Výdrž 2 s nahoře','Pomalé spouštění']},
+s_bal:{why:'Trénuje rovnováhu a drobné stabilizační svaly kotníku a kyčle. Rovnováha s věkem ubývá nejrychleji a chrání tě před pádem.',n:'Stoj na jedné noze',day:'B',sides:1,base:{h1:{r:'h',x:4,y:-6},h2:{r:'h',x:2,y:-4}},fr:[{th2:70,sh2:-8,x:150,t:180},{th2:76,sh2:-4,x:152,t:178}],dur:2.6,
+  cue:['Stůj vzpřímeně, břicho lehce zpevněné.','Koleno stojné nohy nepropínej.','Klidně se jedním prstem drž opěradla.'],lv:['S oporou o židli','Bez opory','Bez opory, pohled do strany','Zavřené oči (u opory!)']},
+c_dead:{why:'Posiluje hluboké břišní svaly a učí tě udržet bedra v klidu, zatímco se hýbou ruce a nohy. Základ pilates a prevence bolesti zad.',n:'Mrtvý brouk',day:'C',props:['mat:0'],base:{...SUP,...TT,ua1:180,fa1:180,ua2:178,fa2:178},fr:[{},{ua1:265,fa1:265,th2:100,sh2:95},{},{ua2:265,fa2:265,th1:100,sh1:95}],seg:[1.6,1.6,1.6,1.6],
+  cue:['Bedra přitiskni k podložce.','Protilehlou ruku a nohu natahuj pomalu, s výdechem.'],lv:['Jen nohy','Jen ruce','Protilehlá ruka a noha','Pomaleji, noha níž nad zemí']},
+c_plank:{why:'Zpevňuje celý střed těla: břicho, záda, hýždě i ramena. Šikmá verze o stůl je šetrná ke kolenům i bedrům.',n:'Prkno o stůl',day:'C',hold:1,props:['table:208'],base:{an:'a1',ax:118,ay:227,h1:[214,148],h2:[212,149],f1:50,f2:50,eb1:1,eb2:1},fr:[{t:146,hd:150,th1:-34,sh1:-34,th2:-35,sh2:-35},{t:147.5,hd:151,th1:-32.5,sh1:-32.5,th2:-33.5,sh2:-33.5,ar:-3}],dur:4,
+  cue:['Tělo v jedné linii od hlavy po paty.','Zatni břicho i hýždě.','Dýchej, nezadržuj dech.'],lv:['O kuchyňskou linku','O stůl','O sedák židle','Na předloktích na zemi, na špičkách']},
+c_tap:{why:'Posiluje spodní část břicha a zpevňuje pánev. Klasický pilatesový cvik, šetrný k zádům.',n:'Střídavé spouštění nohou',day:'C',props:['mat:0'],base:{...SUP,...TT,h1:[130,227],h2:[126,228]},fr:[{},{th1:132,sh1:42},{},{th2:130,sh2:40}],seg:[1.3,1.3,1.3,1.3],
+  cue:['Úhel v koleni zůstává pořád stejný.','Bedra drž na podložce, špička jen ťukne o zem.'],lv:['Krátký pohyb','Až ke špičce','Obě nohy zároveň','Pomalé spouštění na 3 doby']},
+c_bird:{why:'Trénuje koordinaci, rovnováhu a zpevnění trupu, když se hýbou končetiny. Verze vestoje je bez klečení, tedy šetrná ke kolenům.',n:'Ptačí pes vestoje',day:'C',base:{},fr:[{},{ua1:165,fa1:168,th2:-38,sh2:-34,t:176,x:152},{},{ua2:165,fa2:168,th1:-38,sh1:-34,th2:0,sh2:0,t:176,x:152}],seg:[1.2,1.6,1.2,1.6],
+  cue:['Protilehlou ruku natáhni vpřed a nohu vzad.','Pánev drž rovně, nevytáčej se.','Klidně se drž opěradla.'],lv:['Jen ruka','Jen noha','Ruka i noha','S výdrží 2 s']},
+c_hund:{why:'Posiluje hluboké stabilizační svaly břicha a rozproudí krev. Hlava zůstává na podložce, takže krk má klid.',n:'Stovka (verze šetrná ke krku)',day:'C',props:['mat:0'],base:{...SUP,...TT},fr:[{ua1:84,fa1:84,ua2:86,fa2:86},{ua1:100,fa1:100,ua2:102,fa2:102}],dur:.7,
+  cue:['Hlava zůstává na podložce, šetříme krk.','Paže drobně pumpují nad zemí.','Nádech na 5 pohybů, výdech na 5.'],lv:['Kratší série','Delší série','Nohy výš','Plných 100 pohybů']},
+c_side:{why:'Posiluje boční břišní svaly a hýžďové svaly, které při chůzi drží pánev rovně. Opřený o stěnu je šetrný k ramenům.',n:'Boční prkno o stěnu',day:'C',sides:1,props:['wall:236'],base:{front:1,sym:'legs',an:'a1',ax:182,ay:227,h1:[236,108],eb1:1,h2:{r:'h',x:-8,y:-8},eb2:1,th1:-18,sh1:-18},fr:[{t:162,hd:166},{t:167,hd:170}],dur:4,
+  cue:['Předloktí na stěně pod ramenem.','Boky tlač od stěny a zase zpátky.'],lv:['Nohy blízko stěny','Nohy dál od stěny','Výdrž 3 s nahoře','O stůl, nohy dál']},
+c_knee:{why:'Posiluje břicho a ohýbače kyčle. Zlepšuje schopnost zvednout nohu, třeba na vysoký schod nebo při nastupování do auta.',n:'Přednožování vsedě',day:'C',props:['chair:94'],base:{x:122,y:186,hd:180,h1:{r:'k1',x:-12,y:-2},h2:{r:'k1',x:-14,y:0}},fr:[{t:186,th1:88,sh1:2,th2:86,sh2:0},{t:192,th1:118,sh1:28,th2:116,sh2:26}],dur:3,
+  cue:['Seď na kraji židle, záda rovná.','Kolena zvedej silou břicha, ne švihem.'],lv:['Jedna noha','Obě nohy','Obě nohy s výdrží','S mírným záklonem']}
+};
+for(const id in EX){const e=EX[id];e.id=id;e._fr=e.fr.map(f=>({...BASE,...e.base,...f}))}
+const DAYS={
+  A:{n:'Mobilita',ico:'🌀',list:[['m_chin',30],['m_circ',40],['m_angel',40],['m_catcow',40],['m_door',50],['m_hip',50],['m_ham',50],['m_roll',40]]},
+  B:{n:'Síla',ico:'💪',list:[['s_sit',40],['s_push',40],['s_row',40],['s_bridge',40],['s_hinge',40],['s_calf',40],['s_apart',40],['s_bal',50]]},
+  C:{n:'Jádro',ico:'🎯',list:[['c_dead',40],['c_plank',30],['c_tap',40],['c_bird',40],['s_bridge',40],['c_hund',30],['c_side',40],['c_knee',40]]},
+  F:{n:'Chodidla',ico:'🦶',list:[['f_ankle',40],['f_towel',40],['f_roll',40],['f_calf',50],['s_calf',40]]}};
+const QUOTES=['10 minut je míň než jedno scrollování zpráv. Jdeme.','„Nemám čas“ dnes neplatí. Od toho je tu tříminutovka.','Svaly se nehádají. Když je nepoužíváš, potichu odejdou.','Shodit 13 kilo chtělo disciplínu. Tohle je stejný sval, jen v jiném těle.','Nejlepší čas začít byl před třemi lety. Druhý nejlepší je dneska.','Oběd až po tréninku. Dohoda?','Nikdo tě nehodnotí. Jen ty a postavička, která se nikdy nevymlouvá.','Síla v 60 není o bicepsech, ale o tom, jak lehce vstaneš ze židle.','Pohyblivost je jako olivový olej: když ji neošetřuješ, žlukne.','Jeden splněný den je víc než deset dokonalých plánů.'];
+const RATE=[['easy','😌 Lehké'],['ok','👍 Akorát'],['hard','😤 Těžké'],['pain','⚠️ Bolelo']];
+const TESTS=[{k:'sts',n:'Vstávání ze židle za 30 s',u:'×',hi:1,h:'Kolikrát vstaneš bez rukou.'},{k:'push',n:'Kliky o linku',u:'×',hi:1,h:'Maximum v dobré technice.'},{k:'plank',n:'Prkno o stůl',u:'s',hi:1,h:'Jak dlouho vydržíš v rovné linii.'},{k:'bal',n:'Stoj na jedné noze',u:'s',hi:1,h:'Horší noha, bez opory, max. 60 s.'},{k:'reach',n:'Předklon: prsty od země',u:'cm',hi:0,h:'Vestoje, kolena rovná. 0 = dosáhneš na zem.'},{k:'kg',n:'Váha',u:'kg',hi:0,h:'Ráno, nalačno. Nepovinné.'}];
+
+
+/* ---------- kreslení ---------- */
+const FIGS=new Set();
+function mkFig(svg,ex){svg.setAttribute('viewBox','0 0 300 260');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  svg.innerHTML=`<line class="gr" x1="0" y1="${G}" x2="300" y2="${G}"/><g>${props(ex.props)}</g><ellipse class="sh" cx="150" cy="${G+2}" rx="44" ry="5"/>
+  <path class="bd far l2" stroke-width="12"/><path class="bd far a2" stroke-width="10"/><path class="bd tor" stroke-width="20"/><circle class="hd" r="${L.hr}"/><path class="bd l1" stroke-width="12"/><path class="bd a1" stroke-width="10"/><g class="bns"></g>`;
+  svg.classList.toggle('front',!!ex.base.front);
+  const f={svg,ex,t0:performance.now(),q:{}};['l1','l2','a1','a2','tor','hd','sh'].forEach(k=>f.q[k]=svg.querySelector('.'+k));f.bn=svg.querySelector('.bns');
+  if(ex.band)f.bn.innerHTML=ex.band.map(()=>'<line class="bn"/>').join('');
+  drawFig(f,0);return f}
+const P=v=>v[0].toFixed(1)+' '+v[1].toFixed(1);
+function drawFig(f,tm){const ex=f.ex,q=solve(poseAt(ex,tm)),p=q.p,E=f.q;
+  E.l1.setAttribute('d',`M${P(q.H1)}L${P(q.l1.K)}L${P(q.l1.A)}L${P(q.l1.T)}`);
+  E.l2.setAttribute('d',`M${P(q.H2)}L${P(q.l2.K)}L${P(q.l2.A)}L${P(q.l2.T)}`);
+  E.a1.setAttribute('d',`M${P(q.S1)}L${P(q.a1.E)}L${P(q.a1.W)}`);
+  E.a2.setAttribute('d',`M${P(q.S2)}L${P(q.a2.E)}L${P(q.a2.W)}`);
+  const pp=dir(p.t+90),m=[(q.H[0]+q.S[0])/2+pp[0]*p.ar*1.6,(q.H[1]+q.S[1])/2+pp[1]*p.ar*1.6];
+  E.tor.setAttribute('d',`M${P(q.H)}Q${P(m)} ${P(q.S)}L${P(q.N)}`);
+  E.hd.setAttribute('cx',q.C[0].toFixed(1));E.hd.setAttribute('cy',q.C[1].toFixed(1));
+  E.sh.setAttribute('cx',((q.l1.A[0]+q.l2.A[0]+q.H[0])/3).toFixed(1));
+  if(ex.band){const ls=f.bn.children;ex.band.forEach((b,i)=>{const a=q.J[b[0]],c=Array.isArray(b[1])?b[1]:q.J[b[1]];ls[i].setAttribute('x1',a[0]);ls[i].setAttribute('y1',a[1]);ls[i].setAttribute('x2',c[0]);ls[i].setAttribute('y2',c[1])})}}
+
+/* ---------- Hejbánek: kreslený avatar nad stejnou kostrou ---------- */
+const AV={out:'#1d1a33',skin:'#f4c8a6',skin2:'#dba27f',shirt:'#3d2b63',shirt2:'#2b1f48',shorts:'#261b3e',shorts2:'#1b1430',lime:'#c8f23a',lime2:'#a3c92a',sock:'#f3f1f7',sock2:'#cfcbd9',hair:'#3a2b25',hair2:'#5e504a',grey:'#8f8983',lens:'rgba(170,190,215,.38)'};
+const SVGNS='http://www.w3.org/2000/svg';
+const lerp2=(A,B,u)=>[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u];
+const P2=v=>v[0].toFixed(1)+' '+v[1].toFixed(1);
+/* hlava z profilu: střed (0,0), obličej míří k +x, temeno k -y */
+const HEAD_SIDE=`
+<path d="M-9 10C-15 4-16-8-9-13C-3-17 8-16 12-10C14-7 14-4 14-2.5L17.6 2.6C18 4.6 16 5.2 14.6 5.2C15.6 7 15.5 9 14.3 10.5C14 14 10 16.3 5 16.2C1 16.1-4 14.5-9 10Z" fill="${AV.skin}" stroke="${AV.out}" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M13.6 8.5C14.6 12.5 11 16.2 5 16.2C0 16.2-4 14.4-7.5 11C-3 12.6 3 12.4 7.8 10.6C10 9.8 12 9 13.6 8.5Z" fill="${AV.grey}" opacity=".5"/>
+<ellipse cx="12.6" cy="13.4" rx="2.6" ry="2.2" fill="${AV.grey}" opacity=".75"/>
+<circle cx="7" cy="5" r="3.2" fill="#f0957f" opacity=".3"/>
+<path d="M-11-1C-16-8-12-16-4-17L-2.5-22L0.5-17.6L3.5-23L5.8-16.8L9.5-21L10.2-14C12.4-13 13.4-11.2 12.6-9.2C8.6-12.2 2.4-12.2-1.8-9.2C-4-6.4-5.4-2.8-6.6 1.4Z" fill="${AV.hair}" stroke="${AV.out}" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M-9-9C-6-12-2-13 1-12.5M-10-4C-8-6-5-7.5-3-7.5" stroke="${AV.hair2}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+<ellipse cx="-2.2" cy="1.5" rx="3.6" ry="5.2" fill="${AV.skin}" stroke="${AV.out}" stroke-width="1.8"/>
+<path d="M-2.6-1C-1 0-1 3-2.6 4" stroke="${AV.skin2}" stroke-width="1.3" fill="none"/>
+<path d="M7.6-7.6L13.4-8.2" stroke="${AV.hair2}" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M9.4-3.4Q11-5.2 12.6-3.4" stroke="${AV.out}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<path d="M9.6 7.2Q13.6 12.4 16.3 7Z" fill="#fff" stroke="${AV.out}" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M7.4 5.8Q8.4 7.3 9.8 7.3" stroke="${AV.out}" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<path d="M7.4-3.8L-1.8-2.6" stroke="#2a2a35" stroke-width="1.4" stroke-linecap="round"/>
+<rect x="7.4" y="-6.2" width="8.6" height="5.4" rx="1.4" fill="${AV.lens}" stroke="#2a2a35" stroke-width="1.3"/>
+<path d="M9-5L11.2-5" stroke="#fff" stroke-width="1" opacity=".7" stroke-linecap="round"/>`;
+/* hlava zepředu */
+const HEAD_FRONT=`
+<ellipse cx="-13" cy="1" rx="3.4" ry="5" fill="${AV.skin}" stroke="${AV.out}" stroke-width="1.8"/>
+<ellipse cx="13" cy="1" rx="3.4" ry="5" fill="${AV.skin}" stroke="${AV.out}" stroke-width="1.8"/>
+<path d="M-12.5-4C-13-12-7-16 0-16S13-12 12.5-4C12.8 4 11 11 6 14.6C3 16.6-3 16.6-6 14.6C-11 11-12.8 4-12.5-4Z" fill="${AV.skin}" stroke="${AV.out}" stroke-width="2.2"/>
+<path d="M-11 4C-10 10-6 15.4 0 15.6S10 10 11 4C8 8.6 4 9.4 0 9.4S-8 8.6-11 4Z" fill="${AV.grey}" opacity=".5"/>
+<ellipse cx="0" cy="13.6" rx="3" ry="2.2" fill="${AV.grey}" opacity=".75"/>
+<circle cx="-8" cy="4" r="3" fill="#f0957f" opacity=".3"/><circle cx="8" cy="4" r="3" fill="#f0957f" opacity=".3"/>
+<path d="M-13-3C-15-11-9-17-3-17L-1.5-22.5L1-17.6L3.5-23.5L5.2-17.2L8.5-21L8.8-15.2C12-13.5 14-9 13-3C11-8 9-10.5 6-11.4C1-12.4-5-11.5-9-9C-11-7.5-12.2-5.5-13-3Z" fill="${AV.hair}" stroke="${AV.out}" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M-9.8-7.6L-4-8.4M4-8.4L9.8-7.6" stroke="${AV.hair2}" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M-8.4-3.2Q-6.6-5-4.8-3.2M4.8-3.2Q6.6-5 8.4-3.2" stroke="${AV.out}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<rect x="-11" y="-6.4" width="9" height="5.8" rx="1.6" fill="${AV.lens}" stroke="#2a2a35" stroke-width="1.3"/>
+<rect x="2" y="-6.4" width="9" height="5.8" rx="1.6" fill="${AV.lens}" stroke="#2a2a35" stroke-width="1.3"/>
+<path d="M-2-4.4Q0-5.6 2-4.4M-11-4.8L-12.6-4.2M11-4.8L12.6-4.2" stroke="#2a2a35" stroke-width="1.3" fill="none"/>
+<path d="M-1.2 0.5Q0 3.5 1.4 0.8" stroke="${AV.skin2}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+<path d="M-6 6.4Q0 12.6 6 6.4Z" fill="#fff" stroke="${AV.out}" stroke-width="1.5" stroke-linejoin="round"/>`;
+function avEl(par,tag,attrs){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);par.appendChild(e);return e}
+function mkAvatar(svg,ex){svg.setAttribute('viewBox','0 0 300 260');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  svg.innerHTML=`<line class="gr" x1="0" y1="${G}" x2="300" y2="${G}"/><g>${props(ex.props)}</g><ellipse class="sh" cx="150" cy="${G+2}" rx="44" ry="5"/>`;
+  const F=!!ex.base.front,R={svg,ex,F,t0:performance.now()};
+  const g=n=>avEl(svg,'g',{class:n});
+  const st=(par,w,c,cap='round')=>avEl(par,'path',{fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':cap,'stroke-linejoin':'round'});
+  const limbLeg=(par,far)=>{const k=far?2:0,sk=far?AV.skin2:AV.skin,sh=far?AV.shorts2:AV.shorts;
+    return{o:[st(par,20,AV.out),st(par,16,AV.out),st(par,14.5,AV.out),st(par,13.5,AV.out)],
+      shorts:st(par,16.4,sh),thigh:st(par,12,sk),shin:st(par,10.4,sk),sock:st(par,10.8,far?AV.sock2:AV.sock,'butt'),shoe:st(par,10,far?AV.lime2:AV.lime),sole:st(par,2.4,AV.out,'round')}};
+  const limbArm=(par,far)=>{const sk=far?AV.skin2:AV.skin;
+    return{o:[st(par,15,AV.out),st(par,13,AV.out),st(par,12,AV.out)],hO:avEl(par,'circle',{r:6.4,fill:AV.out}),
+      sleeve:st(par,11.6,far?AV.shirt2:AV.shirt),cuff:st(par,11.8,far?AV.lime2:AV.lime,'butt'),up:st(par,9.6,sk),fore:st(par,8.8,sk),hand:avEl(par,'circle',{r:4.7,fill:sk})}};
+  const gFar=g('farL'),gFarA=g('farA');
+  R.leg2=limbLeg(gFar,!F);R.arm2=limbArm(gFarA,!F);
+  const gT=g('tor');
+  R.neckO=st(gT,10.5,AV.out);R.neck=st(gT,7.4,AV.skin);
+  R.torso=avEl(gT,'path',{fill:AV.shirt,stroke:AV.out,'stroke-width':2.4,'stroke-linejoin':'round'});
+  R.shorts=avEl(gT,'path',{fill:AV.shorts,stroke:AV.out,'stroke-width':2.4,'stroke-linejoin':'round'});
+  R.belt=st(gT,2.6,AV.lime);R.stripe=st(gT,2.4,AV.lime);
+  R.head=avEl(svg,'g',{});R.head.innerHTML=F?HEAD_FRONT:HEAD_SIDE;
+  const gNear=g('nearL'),gNearA=g('nearA');
+  R.leg1=limbLeg(gNear,false);R.arm1=limbArm(gNearA,false);
+  R.bn=avEl(svg,'g',{});if(ex.band)ex.band.forEach(()=>avEl(R.bn,'line',{class:'bn'}));
+  R.sh=svg.querySelector('.sh');
+  drawAvatar(R,0);return R}
+function setLine(el,pts){el.setAttribute('d','M'+pts.map(P2).join('L'))}
+function drawLeg(L2,Hi,l,F){const K=l.K,A=l.A,T=l.T,sP=lerp2(Hi,K,.62),sk=lerp2(K,A,.78),fd=[T[0]-A[0],T[1]-A[1]],fl=Math.hypot(...fd)||1,heel=[A[0]-fd[0]/fl*(F?1:4),A[1]-fd[1]/fl*(F?1:4)];
+  const nd=[fd[1]/fl,-fd[0]/fl];/* normála chodidla pro podrážku */
+  setLine(L2.o[0],[Hi,sP]);setLine(L2.o[1],[lerp2(Hi,K,.5),K]);setLine(L2.o[2],[K,A]);setLine(L2.o[3],[heel,T]);
+  setLine(L2.shorts,[Hi,sP]);setLine(L2.thigh,[lerp2(Hi,K,.55),K]);setLine(L2.shin,[K,A]);setLine(L2.sock,[sk,A]);setLine(L2.shoe,[heel,T]);
+  const s=F?0:3.2;setLine(L2.sole,[[heel[0]-nd[0]*s,heel[1]-nd[1]*s],[T[0]-nd[0]*s,T[1]-nd[1]*s]])}
+function drawArm(A2,S,a){const E=a.E,W=a.W,sl=lerp2(S,E,.42),cf=lerp2(S,E,.36);
+  setLine(A2.o[0],[S,sl]);setLine(A2.o[1],[lerp2(S,E,.4),E]);setLine(A2.o[2],[E,W]);
+  A2.hO.setAttribute('cx',W[0].toFixed(1));A2.hO.setAttribute('cy',W[1].toFixed(1));
+  setLine(A2.sleeve,[S,sl]);setLine(A2.cuff,[cf,sl]);setLine(A2.up,[lerp2(S,E,.4),E]);setLine(A2.fore,[E,W]);
+  A2.hand.setAttribute('cx',W[0].toFixed(1));A2.hand.setAttribute('cy',W[1].toFixed(1))}
+/* trup: obrys podél prohnuté páteře, bříško na přední straně */
+function torsoPath(q,p,F,u0,u1){const H=q.H,S=q.S,pp=dir(p.t+90),m=[(H[0]+S[0])/2+pp[0]*p.ar*1.6,(H[1]+S[1])/2+pp[1]*p.ar*1.6],fw=dir(p.t-90);
+  const B=u=>[(1-u)*(1-u)*H[0]+2*(1-u)*u*m[0]+u*u*S[0],(1-u)*(1-u)*H[1]+2*(1-u)*u*m[1]+u*u*S[1]];
+  const Tg=u=>{const x=2*(1-u)*(m[0]-H[0])+2*u*(S[0]-m[0]),y=2*(1-u)*(m[1]-H[1])+2*u*(S[1]-m[1]),l=Math.hypot(x,y)||1;return[x/l,y/l]};
+  const W=F?[[0,14,14],[.32,15.5,15.5],[.62,15.5,15.5],[.85,16.5,16.5],[1,14.5,14.5]]:[[0,11,10.5],[.28,15.6,9.4],[.52,14.6,9.4],[.8,12.4,10.4],[1,10,9]];
+  const wAt=u=>{for(let i=1;i<W.length;i++)if(u<=W[i][0]){const a=W[i-1],b=W[i],k=(u-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]}return[W[W.length-1][1],W[W.length-1][2]]};
+  const fr=[],bk=[];for(let i=0;i<=10;i++){const u=u0+(u1-u0)*i/10,c=B(u),t=Tg(u);let n=[-t[1],t[0]];if(n[0]*fw[0]+n[1]*fw[1]<0)n=[-n[0],-n[1]];const[wf,wb]=wAt(u);fr.push([c[0]+n[0]*wf,c[1]+n[1]*wf]);bk.push([c[0]-n[0]*wb,c[1]-n[1]*wb])}
+  const pts=fr.concat(bk.reverse());let d='M'+P2(pts[0]);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];d+='Q'+P2(a)+' '+P2([(a[0]+b[0])/2,(a[1]+b[1])/2])}return{d:d+'Z',fr,bk:bk.reverse(),B}}
+function drawAvatar(R,tm){const ex=R.ex,q=solve(poseAt(ex,tm)),p=q.p,F=R.F;
+  drawLeg(R.leg1,q.H1,q.l1,F);drawLeg(R.leg2,q.H2,q.l2,F);drawArm(R.arm1,q.S1,q.a1);drawArm(R.arm2,q.S2,q.a2);
+  const tp=torsoPath(q,p,F,0,1),sp=torsoPath(q,p,F,0,.36);
+  R.torso.setAttribute('d',tp.d);R.shorts.setAttribute('d',sp.d);
+  setLine(R.belt,[sp.fr[10],sp.bk[10]]);
+  const nk=mv(q.S,p.hd,L.n+4);setLine(R.neckO,[q.S,nk]);setLine(R.neck,[q.S,nk]);
+  if(F)R.stripe.style.display='none';else setLine(R.stripe,[lerp2(sp.fr[10],sp.bk[10],.55),lerp2(q.H,q.l1.K,.5)]);
+  const C=q.C;R.head.setAttribute('transform',`translate(${C[0].toFixed(1)} ${(C[1]).toFixed(1)}) rotate(${(180-p.hd).toFixed(1)}) scale(1.22) translate(0 -2)`);
+  R.sh.setAttribute('cx',((q.l1.A[0]+q.l2.A[0]+q.H[0])/3).toFixed(1));
+  if(ex.band){const ls=R.bn.children;ex.band.forEach((b,i)=>{const a=q.J[b[0]],c=Array.isArray(b[1])?b[1]:q.J[b[1]];ls[i].setAttribute('x1',a[0]);ls[i].setAttribute('y1',a[1]);ls[i].setAttribute('x2',c[0]);ls[i].setAttribute('y2',c[1])})}}
+
+/* ---------- pilot: vstávání ze židle v 5 fázích ---------- */
+const PILOT={...EX.s_sit,id:'s_sit_pilot',base:{k1:[166,227],k2:[163,227]},seg:[1.1,.8,1,.9,1.4,1.3,.9],
+  fr:[{x:122,y:186,t:174,hd:178,ua1:55,fa1:75,ua2:52,fa2:72},
+      {x:125,y:185,t:142,hd:152,ua1:85,fa1:88,ua2:82,fa2:86},
+      {x:137,y:176,t:134,hd:146,ua1:92,fa1:92,ua2:90,fa2:90},
+      {x:152,y:158,t:160,hd:168,ua1:60,fa1:64,ua2:58,fa2:62},
+      {x:161,y:148,t:180,hd:180,ua1:6,fa1:10,ua2:-4,fa2:2},
+      {x:161,y:148,t:180,hd:180,ua1:6,fa1:10,ua2:-4,fa2:2},
+      {x:134,y:178,t:140,hd:150,ua1:84,fa1:86,ua2:82,fa2:84}]};
+PILOT._fr=PILOT.fr.map(f=>({...BASE,...PILOT.base,...f}));
+const PHASES=['1 · Sed na židli','2 · Předklon trupu','3 · Přenos váhy','4 · Vztyk','5 · Ustálení','5 · Ustálení','Pomalé dosednutí'];
+const FIGS2=[];let speed=1,paused=false,last=performance.now(),clock=0;
+function loop2(now){const dt=(now-last)/1000;last=now;if(!paused)clock+=dt*speed;
+  for(const f of FIGS2){(f.old?drawFig:drawAvatar)(f.R,clock)}
+  const tot=PILOT.seg.reduce((a,b)=>a+b,0);let t=clock%tot,i=0;while(i<PILOT.seg.length-1&&t>=PILOT.seg[i]){t-=PILOT.seg[i];i++}
+  document.getElementById('phase').textContent=PHASES[i];requestAnimationFrame(loop2)}
+FIGS2.push({R:mkAvatar(document.getElementById('pilot'),PILOT)});
+FIGS2.push({R:mkFig(document.getElementById('pilotOld'),PILOT),old:1});
+const POSES=[['Stoj na jedné noze',EX.s_bal,0],['Sed',EX.s_sit,0],['Předklon ze židle',EX.s_sit,1.25],['Klik o stěnu',EX.s_push,1.5],['Kočka a kráva',EX.m_catcow,0],['Rolování páteře',EX.m_roll,4],['Mrtvý brouk (leh)',EX.c_dead,1.6],['Mostík',EX.s_bridge,2],['Prkno o stůl',EX.c_plank,0],['Anděl u zdi (zepředu)',EX.m_angel,2],['Roztahování gumy (zepředu)',EX.s_apart,1.5],['Protažení lýtka',EX.f_calf,2]];
+const grid=document.getElementById('grid');
+POSES.forEach(([n,e,t],i)=>{const d=document.createElement('div');d.className='cell';
+  d.innerHTML=`<div class="pane g-${e.day}"><svg class="fg"></svg></div><div class="pane small g-${e.day}"><svg class="fg"></svg></div><b>${n}</b>`;grid.appendChild(d);
+  const [a,b]=d.querySelectorAll('svg');drawAvatar(mkAvatar(a,e),t);drawFig(mkFig(b,e),t)});
+document.getElementById('pp').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Přehrát':'⏸ Pauza'};
+document.getElementById('spd').oninput=e=>{speed=+e.target.value;document.getElementById('spdv').textContent=speed+'×'};
+requestAnimationFrame(loop2);
+window.__lab={EX,PILOT,mkAvatar,drawAvatar};
+
+}
+</script></body></html>
