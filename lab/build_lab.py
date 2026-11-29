@@ -28,8 +28,8 @@ h1,h2{{font-family:"Baloo 2",sans-serif;line-height:1.05;margin:0 0 8px}}h1{{fon
 @media(max-width:700px){{.pilot{{grid-template-columns:minmax(0,1fr)}}}}
 </style></head><body>
 <h1>Hejbánek – laboratoř postavičky</h1>
-<p class="muted">Fáze 2: nová kreslená postava nad stejnou kostrou jako v appce. Velký obrázek = nová, malý = stará tyčková. Appka se zatím nemění.</p>
-<h2>Pilot: vstávání ze židle</h2>
+<p class="muted">Fáze 2b: trup se ohýbá (hrudník, pás a pánev zvlášť), končetiny jsou zúžené tvary se svaly, jemnější obličej. Kostra a pózy beze změny. Velký obrázek = nová postava, malý = stará tyčková. Appka se zatím nemění.</p>
+<h2 id="h2p">Pilot: vstávání ze židle</h2>
 <div class="pilot"><div class="pane g-B" style="min-height:min(60vh,520px)"><svg class="fg" id="pilot"></svg><div id="phase"></div></div>
 <div><div class="pane g-B small" style="min-height:200px"><svg class="fg" id="pilotOld"></svg></div>
 <div class="ctl"><button id="pp">⏸ Pauza</button><label>Rychlost <span id="spdv">1×</span><br><input id="spd" type="range" min="0.25" max="2" step="0.25" value="1"></label></div></div></div>
