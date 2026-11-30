@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hejbánek – 10 minut denně</title>
+<link rel="icon" type="image/webp" href="img/logo.webp"><link rel="apple-touch-icon" href="img/logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -23,7 +24,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px)}
 .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0}
 .logo{font:800 28px/1 "Baloo 2";display:flex;align-items:center;gap:8px}
-.logo i{display:inline-block;width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--A1),var(--B1),var(--C1),var(--F1),var(--A1))}
+.logo img{width:38px;height:38px;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+.foot{margin:34px 0 10px;text-align:center;color:var(--soft);font-weight:700}.foot img{display:block;width:min(340px,80%);margin:0 auto 10px;border-radius:14px}.foot a{color:var(--ink)}
 .tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 .tabs button{padding:10px 16px;border-radius:999px;font-weight:800;min-height:44px;color:var(--soft)}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
@@ -169,7 +171,7 @@ textarea{min-height:90px;font-size:13px;font-family:ui-monospace,monospace}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><i></i>Hejbánek</div>
+    <div class="logo"><img src="img/logo.webp" alt="">Hejbánek</div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-v="home" aria-selected="true">Dnes</button>
       <button role="tab" data-v="lib" aria-selected="false">Cviky</button>
@@ -272,6 +274,7 @@ textarea{min-height:90px;font-size:13px;font-family:ui-monospace,monospace}
       </div>
     </div>
   </section>
+  <footer class="foot"><img src="img/podpis.webp" alt="© 67M &amp; Claude 2026">Chceš nějaká vylepšení nebo máš tip na nové funkce?<br>Napiš e-mail na <a href="mailto:mymolove19@gmail.com">mymolove19@gmail.com</a></footer>
 </div>
 
 <div class="ov" id="mdOv" hidden><div class="md" id="md"></div></div>
