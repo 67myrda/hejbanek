@@ -57,7 +57,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .muted{color:var(--soft)}
 .week{display:flex;gap:6px;margin-top:10px}
 .week span{flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--soft)}
-.week b{display:block;height:34px;border-radius:10px;background:var(--line);margin-bottom:4px}
+.week b{position:relative;display:grid;place-items:center;height:34px;border-radius:10px;background:var(--line);margin-bottom:4px;font:800 19px/1 "Baloo 2";color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.week b i{position:absolute;right:4px;bottom:4px;width:8px;height:8px;border-radius:50%;background:var(--F1);box-shadow:0 0 0 1.5px #fff}
 .quote{font:700 22px/1.3 "Baloo 2";text-wrap:balance}
 .feet{display:flex;gap:14px;align-items:center}
 .feet .ico{width:64px;height:64px;border-radius:18px;flex:none;display:grid;place-items:center;font-size:30px}
@@ -129,7 +130,11 @@ details.rules[open] summary::before{content:"▾ "}
 /* progress */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:8px 0 16px}
 .cal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:4px;overflow-x:auto;padding-bottom:4px}
-.cal b{width:22px;height:22px;border-radius:6px;background:var(--line)}
+.cal b{width:22px;height:22px;border-radius:6px;background:var(--line);display:grid;place-items:center;font:800 12px/1 Nunito;color:#fff}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-weight:700}.kv:last-child{border:0}.kv b{font:800 20px/1.1 "Baloo 2";white-space:nowrap}
+.chart svg{width:100%;height:auto;display:block}.chart text{font:700 10px Nunito;fill:var(--soft)}
+.dots30{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;margin:10px 0 4px}.dots30 i{aspect-ratio:1;border-radius:50%;background:var(--line)}
+.mini{margin:2px 0 10px}.mini .row2{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
 .cal b.A{background:var(--A1)}.cal b.B{background:var(--B1)}.cal b.C{background:var(--C1)}.cal b.F{background:var(--F1)}.cal b.today{outline:2px solid var(--ink)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;font-weight:700;color:var(--soft);margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
@@ -190,8 +195,8 @@ textarea{min-height:90px;font-size:13px;font-family:ui-monospace,monospace}
     </div>
     <div id="testBanner"></div>
     <div class="row">
-      <div class="card"><h3>Série dní 🔥</h3><div class="big" id="cStreak">0</div><div class="muted" id="cStreakTx"></div><div class="week" id="cWeek"></div></div>
-      <div class="card feet"><div class="ico g-F">🦶</div><div><h3>Ranní chodidla</h3><div class="muted">4 minuty, ideálně ještě před prvními kroky z postele.</div><button class="btn btn-d" id="goFeet" style="margin-top:10px;min-height:46px;font-size:16px">▶ Spustit</button></div></div>
+      <div class="card"><h3>Série dní 🔥</h3><div class="big" id="cStreak">0</div><div class="muted" id="cStreakTx"></div><div class="week" id="cWeek"></div><div id="cGoal"></div></div>
+      <div class="card feet"><div class="ico g-F">🦶</div><div><h3>Ranní chodidla</h3><div class="muted">4 minuty, ideálně ještě před prvními kroky z postele.</div><div id="feetTx" style="font-size:14px;font-weight:700;margin-top:6px"></div><button class="btn btn-d" id="goFeet" style="margin-top:10px;min-height:46px;font-size:16px">▶ Spustit</button></div></div>
       <div class="card"><h3>Popíchnutí dne</h3><div class="quote" id="cQuote"></div></div>
     </div>
     <details class="rules card">
@@ -217,6 +222,15 @@ textarea{min-height:90px;font-size:13px;font-family:ui-monospace,monospace}
   <section class="view" id="v-prog" hidden>
     <h1 style="font-size:40px;margin-top:6px" id="pTitle">Tvůj progres</h1>
     <div class="stats" id="pStats"></div>
+    <div class="card" id="pGoal" style="margin-bottom:16px"></div>
+    <div class="two">
+      <div class="card"><h3>Posledních 14 dní</h3><div class="muted" style="font-size:14px;margin:-4px 0 6px">Minuty za den (žlutá = chodidla), číslo = počet lekcí</div><div id="pDays"></div></div>
+      <div class="card"><h3>Týden po týdnu</h3><div class="muted" style="font-size:14px;margin:-4px 0 6px">Minuty za týden, čárkovaně průměr</div><div id="pWeeks"></div></div>
+    </div>
+    <div class="two">
+      <div class="card"><h3>Průměry a rekordy</h3><div id="pAvg"></div></div>
+      <div class="card"><h3>Co, kdy a jak náročně</h3><div id="pMix"></div></div>
+    </div>
     <div class="two">
       <div class="card"><h3>Posledních 12 týdnů</h3><div class="cal" id="pCal"></div>
         <div class="legend"><span><i style="background:var(--A1)"></i>Mobilita</span><span><i style="background:var(--B1)"></i>Síla</span><span><i style="background:var(--C1)"></i>Jádro</span><span><i style="background:var(--F1)"></i>Chodidla</span></div></div>
@@ -355,6 +369,16 @@ f_roll:{why:'Masíruje a uvolňuje plosku nohy. Snižuje napětí fascie a rann�
   cue:['Pomalu přejížděj od paty k prstům.','Tlak jen příjemný, nikdy bolestivý.'],lv:['Měkký míček','Lahev s vodou','Studená lahev z lednice','Pomalejší tah, víc tlaku']},
 f_calf:{why:'Protahuje lýtkový sval a Achillovu šlachu. Zkrácené lýtko tahá za patu a bolest chodidla zhoršuje.',n:'Protažení lýtka o stěnu',day:'F',sides:1,props:['wall:236'],base:{t:160,hd:164,h1:[236,100],h2:[236,104],k1:[195,227],k2:[118,227],f2:90,f1:90},fr:[{x:160,y:160},{x:167,y:162,t:156}],dur:4,
   cue:['Zadní pata zůstává na zemi.','Pánev posouvej ke stěně, zadní noha napnutá.'],lv:['Krátký krok','Delší krok','Zadní koleno lehce pokrčené (spodní lýtko)','Výdrž 30 s']},
+f_alpha:{why:'Rozhýbe kotník do všech směrů, nejen nahoru a dolů. Prokrví chodidlo a zlepší jistotu při chůzi po nerovném terénu.',n:'Abeceda kotníkem',day:'F',sides:1,props:['chair:94'],base:{...SIT,th1:80,sh1:40,h1:{r:'h',x:30,y:-4},h2:{r:'h',x:27,y:-4}},fr:[{f1:60},{f1:115},{f1:150},{f1:95}],seg:[.8,.8,.8,.8],
+  cue:['Noha lehce zvednutá, pohyb jde jen z kotníku.','Kresli palcem velká písmena: A, B, C…','Koleno a stehno zůstávají v klidu.'],lv:['Malá písmena','Velká písmena','Celé jméno','Celá abeceda']},
+f_scrunch:{why:'Posiluje drobné svaly chodidla, které drží klenbu. Silná klenba odlehčí fascii a pata pak méně bolí.',n:'Shrnování ručníku prsty',day:'F',sides:1,props:['chair:94'],base:{...SIT,h1:{r:'h',x:30,y:-4},h2:{r:'h',x:27,y:-4}},fr:[{f1:92},{f1:80}],dur:1.2,
+  cue:['Ručník na zemi, pata zůstává na místě.','Prsty ručník shrnují k sobě, pak ho zase uhlaď.','Bosky, pomalu a pořádně.'],lv:['Jen sevřít a povolit prsty','Shrnovat ručník','Ručník se zátěží (kniha na konci)','Sbírat prsty ponožku ze země']},
+f_heel:{why:'Střídá práci lýtka a holenního svalu. Kotník je pak pružnější a chůze jistější.',n:'Paty a špičky vsedě',day:'F',props:['chair:94'],base:{...SIT,h1:{r:'h',x:30,y:-4},h2:{r:'h',x:27,y:-4}},fr:[{f1:92,f2:92},{th1:97,th2:95,f1:55,f2:55},{f1:92,f2:92},{f1:125,f2:125}],seg:[.6,.9,.6,.9],
+  cue:['Nejdřív zvedni paty, prsty zůstanou na zemi.','Pak zvedni špičky, paty zůstanou na zemi.','Plynule a bez trhání.'],lv:['Pomalu, malý rozsah','Celý rozsah','S výdrží 2 s nahoře','S rukama tlačícíma na kolena']},
+f_hand:{why:'Ručně protáhne fascii na spodu chodidla. Je to doporučované protažení přímo na bolest paty, nejlépe před prvním krokem ráno.',n:'Protažení prstů rukou',day:'F',sides:1,props:['chair:94'],base:{...SIT,t:170,hd:160,k1:[160,180],h1:{r:'t1',x:-2,y:-2},h2:{r:'h',x:27,y:-4}},fr:[{f1:118},{f1:146}],dur:4,
+  cue:['Kotník polož na koleno druhé nohy.','Rukou přitáhni prsty k holeni, druhou rukou si můžeš promnout plosku.','Tah ucítíš ve spodní části chodidla.'],lv:['Jemný tah','Výdrž 20 s','Výdrž 30 s','3× za sebou']},
+f_walk:{why:'Posiluje lýtko i holenní sval a učí chodidlo pracovat celou plochou. Lepší odraz a jistější došlap.',n:'Špičky a paty vestoje',day:'F',base:{x:150,h1:{r:'h',x:4,y:-6},h2:{r:'h',x:2,y:-4}},fr:[{y:147,f1:90,f2:90},{y:139,f1:50,f2:50},{y:147,f1:90,f2:90},{y:146,f1:126,f2:126}],seg:[.5,.8,.5,.8],
+  cue:['Střídej: výpon na špičky, pak zvednout prsty na patách.','Klidně se jednou rukou drž opěradla nebo linky.','Krátký krok na místě je taky v pořádku.'],lv:['S oporou, na místě','Bez opory, na místě','Pár kroků po špičkách a po patách','Chůze přes celou místnost']},
 s_calf:{why:'Posiluje lýtka a chodidlo. Pomalé spouštění paty je osvědčený cvik na bolest paty a zlepšuje i stabilitu při chůzi.',n:'Výpony s pomalým spouštěním',day:'B',props:['chairBack:198'],base:{x:165,h1:[198,124],h2:[198,126]},fr:[{y:147,f1:90,f2:90},{y:139,f1:50,f2:50},{y:139,f1:50,f2:50}],seg:[1,.6,2.6],
   cue:['Nahoru rychle, dolů pomalu na tři doby.','Váha přes palec, kotník nepadá ven.'],lv:['Oboustranně s oporou','Spouštění na 4 doby','Paty dolů z hrany schodu','Jednonož s oporou']},
 m_chin:{why:'Vrací hlavu zpátky nad ramena a posiluje hluboké svaly krku. Ulevuje bolesti za krkem od sezení u tabletu.',n:'Zasunutí brady',day:'A',props:['chair:94'],base:{...SIT,h1:{r:'h',x:30,y:-4},h2:{r:'h',x:27,y:-4}},fr:[{hx:4,hd:176},{hx:-6,hd:186}],dur:3,
@@ -409,7 +433,13 @@ const DAYS={
   A:{n:'Mobilita',ico:'🌀',list:[['m_chin',30],['m_circ',40],['m_angel',40],['m_catcow',40],['m_door',50],['m_hip',50],['m_ham',50],['m_roll',40]]},
   B:{n:'Síla',ico:'💪',list:[['s_sit',40],['s_push',40],['s_row',40],['s_bridge',40],['s_hinge',40],['s_calf',40],['s_apart',40],['s_bal',50]]},
   C:{n:'Jádro',ico:'🎯',list:[['c_dead',40],['c_plank',30],['c_tap',40],['c_bird',40],['s_bridge',40],['c_hund',30],['c_side',40],['c_knee',40]]},
-  F:{n:'Chodidla',ico:'🦶',list:[['f_ankle',40],['f_towel',40],['f_roll',40],['f_calf',50],['s_calf',40]]}};
+  F:{n:'Chodidla',ico:'🦶',list:[]}};
+/* chodidla: 3 sady se střídají po dnech, jádro (protažení + rolování/lýtko) je v každé */
+const FEET=[[['f_ankle',40],['f_towel',40],['f_roll',40],['f_calf',50],['s_calf',40]],
+  [['f_alpha',40],['f_scrunch',40],['f_towel',40],['f_calf',50],['f_walk',40]],
+  [['f_heel',40],['f_hand',40],['f_roll',40],['f_calf',50],['s_bal',40]]];
+DAYS.F.list=[...new Map(FEET.flat().map(x=>[x[0],x])).values()];
+const feetIdx=()=>Math.floor(new Date(dk()+'T12:00')/864e5)%FEET.length;
 const QUOTES=['10 minut je míň než jedno scrollování zpráv. Jdeme.','„Nemám čas“ dnes neplatí. Od toho je tu tříminutovka.','Svaly se nehádají. Když je nepoužíváš, potichu odejdou.','Shodit 13 kilo chtělo disciplínu. Tohle je stejný sval, jen v jiném těle.','Nejlepší čas začít byl před třemi lety. Druhý nejlepší je dneska.','Oběd až po tréninku. Dohoda?','Nikdo tě nehodnotí. Jen ty a postavička, která se nikdy nevymlouvá.','Síla v 60 není o bicepsech, ale o tom, jak lehce vstaneš ze židle.','Pohyblivost je jako olivový olej: když ji neošetřuješ, žlukne.','Jeden splněný den je víc než deset dokonalých plánů.'];
 const RATE=[['easy','😌 Lehké'],['ok','👍 Akorát'],['hard','😤 Těžké'],['pain','⚠️ Bolelo']];
 const TESTS=[{k:'sts',n:'Vstávání ze židle za 30 s',u:'×',hi:1,h:'Kolikrát vstaneš bez rukou.'},{k:'push',n:'Kliky o linku',u:'×',hi:1,h:'Maximum v dobré technice.'},{k:'plank',n:'Prkno o stůl',u:'s',hi:1,h:'Jak dlouho vydržíš v rovné linii.'},{k:'bal',n:'Stoj na jedné noze',u:'s',hi:1,h:'Horší noha, bez opory, max. 60 s.'},{k:'reach',n:'Předklon: prsty od země',u:'cm',hi:0,h:'Vestoje, kolena rovná. 0 = dosáhneš na zem.'},{k:'kg',n:'Váha',u:'kg',hi:0,h:'Ráno, nalačno. Nepovinné.'}];
@@ -457,11 +487,14 @@ function anim(svg,ex){for(const f of FIGS)if(f.svg===svg)FIGS.delete(f);const f=
 
 /* ---------- plán dne ---------- */
 function exFor(id){if(!S.set.band&&EX[id].band1)return id==='s_row'?'s_ytw':null;return id}
-function plan(ty,quick){let l=DAYS[ty].list.map(([id,t])=>[exFor(id),t]).filter(x=>x[0]);
+function plan(ty,quick){let l=(ty==='F'?FEET[feetIdx()]:DAYS[ty].list).map(([id,t])=>[exFor(id),t]).filter(x=>x[0]);
   const len=S.set.len||1;if(quick)l=l.slice(0,4).map(([id,t])=>[id,EX[id].sides?40:30]);else l=l.map(([id,t])=>[id,Math.round(t*len/5)*5]);
   return l.map(([id,t])=>({ex:EX[id],dur:t}))}
 const done=()=>new Set(S.log.map(x=>x.d));
-function nextType(){const n=S.log.filter(x=>x.ty!=='F'&&!x.q).length;return['B','A','C'][n%3]}
+const cnt=(d,f)=>S.log.filter(x=>x.d===d&&(f?x.ty==='F':x.ty!=='F')).length;
+const czN=(n,a,b,c)=>n===1?a:n>1&&n<5?b:c;
+const GOALS=[30,60,100,200,365];const goalOf=st=>GOALS.find(g=>g>st)||st+100;
+function nextType(){const n=new Set(S.log.filter(x=>x.ty!=='F'&&!x.q&&x.d!==dk()).map(x=>x.d)).size;return['B','A','C'][n%3]}
 function todayType(){if(S.pick&&S.pick.d===dk())return S.pick.ty;const t=S.log.find(x=>x.d===dk()&&x.ty!=='F');return t?t.ty:nextType()}
 function streak(){const ds=done();let d=new Date(),n=0;if(!ds.has(dk(d)))d.setDate(d.getDate()-1);while(ds.has(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
 function longest(){const a=[...done()].sort();let best=0,cur=0,prev=null;for(const s of a){const d=new Date(s+'T12:00');if(prev&&(d-prev)/864e5<1.5)cur++;else cur=1;best=Math.max(best,cur);prev=d}return best}
@@ -472,19 +505,22 @@ function planSecs(pl){return pl.reduce((a,x)=>a+x.dur,0)+(pl.length-1)*(S.set.re
 let heroF=null,heroI=0;
 function renderHome(){const ty=todayType(),D=DAYS[ty],pl=plan(ty),h=$('#hero');
   h.className='hero g-'+ty;
-  const did=S.log.some(x=>x.d===dk()&&x.ty!=='F');
-  $('#hKick').textContent=(did?'Dnešek máš splněný ✓, ':'Ahoj, ')+S.name+'!';
+  const nT=cnt(dk()),did=nT>0;
+  $('#hKick').textContent=(did?'Dnešek máš splněný ✓'+(nT>1?' ('+nT+'×)':'')+', ':'Ahoj, ')+S.name+'!';
+  $('#goFull').textContent=did?'▶ Cvičit znovu':'▶ Začít trénink';
   $('#hTitle').textContent='Dnes: '+D.n+' '+D.ico;
-  $('#hMeta').textContent=pl.length+' cviků · cca '+mins(planSecs(pl))+' minut';
+  $('#hMeta').textContent=pl.length+' cviků · cca '+mins(planSecs(pl))+' minut'+(did?' · dnes už '+nT+'×':'');
   $('#hChips').innerHTML=pl.map(x=>`<span class="chip">${esc(x.ex.n)}</span>`).join('');
   $('#dayPick').innerHTML=['A','B','C'].map(k=>`<button data-ty="${k}" aria-pressed="${k===ty}">${DAYS[k].n}</button>`).join('');
   heroI=0;const show=()=>{const x=pl[heroI%pl.length];heroF=anim($('#heroFig'),x.ex);$('#heroCap').textContent=x.ex.n;heroI++};show();
   clearInterval(renderHome.t);renderHome.t=setInterval(()=>{if(!$('#v-home').hidden&&$('#player').hidden)show()},5000);
-  const st=streak();$('#cStreak').textContent=st+(st===1?' den':st>1&&st<5?' dny':' dní');
+  const st=streak(),g=goalOf(st),anyT=done().has(dk());$('#cStreak').textContent=st+czN(st,' den',' dny',' dní');
   $('#cStreakTx').textContent=did?'Dnes splněno. Zítra pokračuj!':st?'Dnes ještě nemáš hotovo, nepřeruš řetěz.':'Dnešní trénink je první článek řetězu.';
+  $('#cGoal').innerHTML=`<div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-top:12px"><span>Výzva ${g} dní</span><span>${st} / ${g}</span></div><div class="bar" style="margin:4px 0 0"><b style="width:${Math.round(100*st/g)}%;background:linear-gradient(90deg,var(--F1),var(--B2))"></b></div>`;
   const ds={};S.log.forEach(x=>{if(!ds[x.d]||x.ty!=='F')ds[x.d]=x.ty});
+  const fi=feetIdx(),fN=cnt(dk(),1);$('#feetTx').textContent=`Sada ${fi+1}/${FEET.length}: `+FEET[fi].map(x=>EX[x[0]].n).join(' · ')+(fN?` · ✓ hotovo${fN>1?' '+fN+'×':''}`:'');
   const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
-  $('#cWeek').innerHTML=['Po','Út','St','Čt','Pá','So','Ne'].map((n,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const t=ds[dk(d)];return`<span><b style="${t?'background:var(--'+t+'1)':''}${dk(d)===dk()?';outline:2px solid var(--ink)':''}"></b>${n}</span>`}).join('');
+  $('#cWeek').innerHTML=['Po','Út','St','Čt','Pá','So','Ne'].map((n,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const k=dk(d),t=ds[k],m=cnt(k),f=cnt(k,1);return`<span><b title="${m} ${czN(m,'lekce','lekce','lekcí')}${f?', chodidla':''}" style="${t?'background:var(--'+t+'1)':''}${k===dk()?';outline:2px solid var(--ink)':''}">${m||''}${f&&m?'<i></i>':''}</b>${n}</span>`}).join('');
   $('#cQuote').textContent=QUOTES[(Math.floor(Date.now()/864e5))%QUOTES.length];
   const lt=S.tests[S.tests.length-1],days=lt?(Date.now()-new Date(lt.d+'T12:00'))/864e5:999;
   $('#testBanner').innerHTML=days>27?`<div class="banner">📏 ${lt?'Je čas na měsíční test, ať vidíš, kam ses posunul.':'Udělej si vstupní test (5 minut). Za měsíc uvidíš rozdíl černé na bílém.'}<button class="btn btn-d" id="goTest">Na test</button></div>`:'';
@@ -586,8 +622,8 @@ function finish(){const r=R;closePlayer();if(!r)return;say(`Hotovo. Skvělá pr�
   const sum={ty:r.ty,q:r.quick?1:0,secs:Math.round(r.secs),rated:{...r.rated},ids:uniq};showSummary(sum)}
 function outcome(id,r){const l=lvOf(id),max=EX[id].lv.length,h=S.hist[id]||[];
   if(r==='pain')return l>1?{to:l-1,cls:'down',t:'↓ příště lehčí úroveň'}:{to:1,cls:'down',t:'Zkus menší rozsah, případně ho ukaž fyzioterapeutce'};
-  if(r==='easy'&&l<max&&h[h.length-1]==='easy')return{to:l+1,cls:'up',t:'↑ postup na úroveň '+(l+1)+'!'};
-  if(r==='easy'&&l<max)return{to:l,cls:'',t:'Ještě jednou „lehké“ a postoupíš'};return null}
+  if(r==='easy'&&l<max&&h[h.length-1]==='easy'&&(S.hd||{})[id]!==dk())return{to:l+1,cls:'up',t:'↑ postup na úroveň '+(l+1)+'!'};
+  if(r==='easy'&&l<max)return{to:l,cls:'',t:h[h.length-1]==='easy'?'Lehké i dnes ráno: postoupíš, až to bude lehké i zítra':'Ještě jednou „lehké“ a postoupíš'};return null}
 function showSummary(sum){const st=streak()+(done().has(dk())?0:1);
   const draw=()=>{$('#sm').innerHTML=`<h2>Hotovo! 🎉</h2><div class="srow"><div><div class="big">${mins(sum.secs)} min</div><div class="muted">čistého cvičení</div></div><div><div class="big">${st} 🔥</div><div class="muted">série dní</div></div><div><div class="big">${sum.ids.length}</div><div class="muted">cviků</div></div></div>
   <p style="font-weight:700;margin:0 0 6px">Ohodnoť cviky. Podle toho appka upraví úrovně.</p>
@@ -598,8 +634,9 @@ function showSummary(sum){const st=streak()+(done().has(dk())?0:1);
     if(b.dataset.r){sum.rated[b.dataset.id]=b.dataset.r;draw();return}
     if(b.id==='smDrop'){$('#smOv').hidden=true;renderHome();return}
     if(b.id==='smSave'){let msg=[];for(const id of sum.ids){const r=sum.rated[id];if(!r)continue;const o=outcome(id,r);
-        if(o&&o.to!==lvOf(id)){S.lv[id]=o.to;S.hist[id]=[];msg.push(EX[id].n+': úroveň '+o.to)}else{(S.hist[id]=S.hist[id]||[]).push(r);S.hist[id]=S.hist[id].slice(-4)}}
-      S.log.push({d:dk(),ty:sum.ty,s:sum.secs,q:sum.q});$('#smOv').hidden=true;
+        if(o&&o.to!==lvOf(id)){S.lv[id]=o.to;S.hist[id]=[];msg.push(EX[id].n+': úroveň '+o.to)}else{if(!(r==='easy'&&(S.hd||{})[id]===dk()&&(S.hist[id]||[]).slice(-1)[0]==='easy')){(S.hist[id]=S.hist[id]||[]).push(r);S.hist[id]=S.hist[id].slice(-4)}if(r==='easy'){S.hd=S.hd||{};S.hd[id]=dk()}}}
+      const rc={};Object.values(sum.rated).forEach(v=>rc[v]=(rc[v]||0)+1);
+      S.log.push({d:dk(),ty:sum.ty,s:sum.secs,q:sum.q,h:new Date().getHours(),r:rc});$('#smOv').hidden=true;
       toast(msg.length?'Uloženo. '+msg.join(', '):'Uloženo. Zítra zase!');renderHome();setTimeout(persist,1500)}}}
 
 $('#goFull').addEventListener('click',()=>start(todayType(),false));
@@ -610,12 +647,55 @@ $('#goFeet').addEventListener('click',()=>start('F',false));
 function spark(vals,hi){if(vals.length<1)return'';const W=240,H=46,mn=Math.min(...vals),mx=Math.max(...vals),rg=mx-mn||1;
   const pts=vals.map((v,i)=>[vals.length===1?W/2:8+i*(W-16)/(vals.length-1),H-6-(v-mn)/rg*(H-14)]);
   return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--ink)"/>`).join('')}</svg>`}
+/* ---------- přehledy a grafy ---------- */
+const TY=['A','B','C','F'];
+function dayAgo(n){const d=new Date();d.setDate(d.getDate()-n);return dk(d)}
+function stackBars(cols,labels,tops,avg){/* cols: [{A:min,B:..}], vrací SVG */
+  const W=320,H=150,pb=18,pt=16,n=cols.length,bw=(W-8)/n,mx=Math.max(5,...cols.map(c=>TY.reduce((a,t)=>a+(c[t]||0),0)),avg||0);
+  let g='';cols.forEach((c,i)=>{let y=H-pb;const x=4+i*bw+bw*.15,w=bw*.7;
+    TY.forEach(t=>{const v=c[t]||0;if(!v)return;const h=v/mx*(H-pb-pt);y-=h;g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--${t}1)"/>`});
+    if(tops&&tops[i])g+=`<text x="${(x+w/2).toFixed(1)}" y="${(y-4).toFixed(1)}" text-anchor="middle" style="fill:var(--ink)">${tops[i]}</text>`;
+    if(labels[i])g+=`<text x="${(x+w/2).toFixed(1)}" y="${H-5}" text-anchor="middle">${labels[i]}</text>`});
+  if(avg){const y=H-pb-avg/mx*(H-pb-pt);g+=`<line x1="4" x2="${W-4}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".55"/><text x="${W-6}" y="${(y-4).toFixed(1)}" text-anchor="end" style="fill:var(--ink)">Ø ${Math.round(avg)} min</text>`}
+  return`<div class="chart"><svg viewBox="0 0 ${W} ${H}">${g}<line x1="4" x2="${W-4}" y1="${H-pb}" y2="${H-pb}" stroke="var(--line)" stroke-width="2"/></svg></div>`}
+function hbars(rows){const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(([n,v,c,sfx])=>`<div class="mini"><div class="row2"><span>${n}</span><span>${sfx!=null?sfx:v}</span></div><div class="bar" style="margin:3px 0 0;height:10px"><b style="width:${Math.round(100*v/mx)}%;background:${c}"></b></div></div>`).join('')}
+function renderStats(){const L=S.log,min=x=>(x.s||0)/60;
+  /* výzva */
+  const st=streak(),g=goalOf(st),ds={};L.forEach(x=>{if(!ds[x.d]||x.ty!=='F')ds[x.d]=x.ty});
+  const today=done().has(dk()),cells=[];for(let i=0;i<g;i++){const back=st-1-i+(today?0:1);const k=i<st?dayAgo(back):null;cells.push(k?`<i style="background:var(--${ds[k]}1)" title="${k}"></i>`:'<i></i>')}
+  $('#pGoal').innerHTML=`<h3>Výzva: ${g} dní v kuse 🏁</h3><div class="muted">${st?`Den ${st} z ${g}. Zbývá ${g-st} ${czN(g-st,'den','dny','dní')}.`:'Začni dnes, každý den jeden puntík.'} ${st&&!today?'<b style="color:var(--B2)">Dnes ještě chybí!</b>':''}</div><div class="dots30" style="grid-template-columns:repeat(${Math.min(15,g)},minmax(0,1fr))">${cells.join('')}</div>`;
+  /* 14 dní */
+  const cols=[],labs=[],tops=[];for(let i=13;i>=0;i--){const k=dayAgo(i),c={};L.filter(x=>x.d===k).forEach(x=>c[x.ty]=(c[x.ty]||0)+min(x));cols.push(c);const d=new Date(k+'T12:00');labs.push(i===0?'dnes':['Ne','Po','Út','St','Čt','Pá','So'][d.getDay()]);const m=cnt(k);tops.push(m?m+'×':cnt(k,1)?'🦶':'')}
+  $('#pDays').innerHTML=stackBars(cols,labs,tops);
+  /* 8 týdnů */
+  const mon=new Date();mon.setDate(mon.getDate()-((mon.getDay()+6)%7));const wc=[],wl=[],wt=[];
+  for(let w=7;w>=0;w--){const a=new Date(mon);a.setDate(mon.getDate()-7*w);const ks=[...Array(7)].map((_,j)=>{const d=new Date(a);d.setDate(a.getDate()+j);return dk(d)});
+    const c={};L.filter(x=>ks.includes(x.d)).forEach(x=>c[x.ty]=(c[x.ty]||0)+min(x));wc.push(c);wl.push(w===0?'teď':a.getDate()+'.'+(a.getMonth()+1)+'.');const dd=ks.filter(k=>done().has(k)).length;wt.push(dd?dd+'/7':'')}
+  const wsum=wc.map(c=>TY.reduce((a,t)=>a+(c[t]||0),0)),used=wsum.filter(v=>v>0);
+  $('#pWeeks').innerHTML=stackBars(wc,wl,wt,used.length?used.reduce((a,b)=>a+b,0)/used.length:0)+'<div class="muted" style="font-size:13px">Číslo nad sloupcem = kolik dní z týdne jsi cvičil.</div>';
+  /* průměry */
+  const inN=n=>{const ks=new Set([...Array(n)].map((_,i)=>dayAgo(i)));return L.filter(x=>ks.has(x.d))};
+  const m7=inN(7).reduce((a,x)=>a+min(x),0)/7,m30=inN(30).reduce((a,x)=>a+min(x),0)/30;
+  const days30=new Set(inN(30).map(x=>x.d)).size,dAll=[...done()],mainDays=new Set(L.filter(x=>x.ty!=='F').map(x=>x.d));
+  const perDay=mainDays.size?L.filter(x=>x.ty!=='F').length/mainDays.size:0;
+  const byDay={};L.filter(x=>x.ty!=='F').forEach(x=>byDay[x.d]=(byDay[x.d]||0)+1);const maxDay=Math.max(0,...Object.values(byDay));
+  const minDay={};L.forEach(x=>minDay[x.d]=(minDay[x.d]||0)+min(x));const maxMin=Math.max(0,...Object.values(minDay));
+  const wd=[0,0,0,0,0,0,0];dAll.forEach(k=>wd[(new Date(k+'T12:00').getDay()+6)%7]++);const bestWd=wd.some(Boolean)?['pondělí','úterý','středa','čtvrtek','pátek','sobota','neděle'][wd.indexOf(Math.max(...wd))]:'–';
+  const r1=v=>(Math.round(v*10)/10).toLocaleString('cs-CZ');
+  $('#pAvg').innerHTML=[['Ø minut denně (7 dní)',r1(m7)],['Ø minut denně (30 dní)',r1(m30)],['Dní s cvičením (30 dní)',days30+' / 30 · '+Math.round(days30/30*100)+' %'],['Ø lekcí za cvičební den',r1(perDay)],['Rekord: lekcí za den',maxDay],['Rekord: minut za den',Math.round(maxMin)],['Chodidla celkem',L.filter(x=>x.ty==='F').length+'×'],['Nejčastější den',bestWd]].map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('');
+  /* mix */
+  const l30=inN(30),tc=TY.map(t=>[DAYS[t].ico+' '+DAYS[t].n,l30.filter(x=>x.ty===t).length,`var(--${t}1)`]);
+  const hs=L.filter(x=>x.h!=null),slot=[['🌅 Ráno (do 10)',h=>h<10],['☀️ Přes den (10–17)',h=>h>=10&&h<17],['🌙 Večer (od 17)',h=>h>=17]].map(([n,f])=>[n,hs.filter(x=>f(x.h)).length,'var(--F2)']);
+  const rs={easy:0,ok:0,hard:0,pain:0};L.forEach(x=>{if(x.r)for(const k in x.r)rs[k]=(rs[k]||0)+x.r[k]});const rt=RATE.map(([k,n])=>[n,rs[k]||0,k==='pain'?'var(--B2)':k==='hard'?'var(--C1)':k==='ok'?'var(--A1)':'var(--F1)']);
+  $('#pMix').innerHTML='<div class="muted" style="font-weight:800;margin-bottom:4px">Typ lekce (30 dní)</div>'+hbars(tc)+
+    '<div class="muted" style="font-weight:800;margin:10px 0 4px">Kdy cvičíš</div>'+(hs.length?hbars(slot):'<div class="muted" style="font-size:14px">Začnu sbírat od dnešního tréninku.</div>')+
+    '<div class="muted" style="font-weight:800;margin:10px 0 4px">Hodnocení cviků</div>'+(RATE.some(([k])=>rs[k])?hbars(rt):'<div class="muted" style="font-size:14px">Začnu sbírat od dnešního tréninku.</div>')}
 function renderProg(){const tot=S.log.length,sec=S.log.reduce((a,x)=>a+(x.s||0),0);
   $('#pStats').innerHTML=[['Série dní',streak()],['Nejdelší série',longest()],['Tréninků',tot],['Minut cvičení',Math.round(sec/60)]].map(([n,v])=>`<div class="card"><div class="muted" style="font-weight:800">${n}</div><div class="big">${v}</div></div>`).join('');
   const ds={};S.log.forEach(x=>{if(!ds[x.d]||x.ty!=='F')ds[x.d]=x.ty});
   const now=new Date(),st=new Date(now);st.setDate(now.getDate()-((now.getDay()+6)%7)-77);let h='';
-  for(let i=0;i<84;i++){const d=new Date(st);d.setDate(st.getDate()+i);const k=dk(d);h+=`<b class="${ds[k]||''}${k===dk()?' today':''}" title="${k}"></b>`}
-  $('#pCal').innerHTML=h;
+  for(let i=0;i<84;i++){const d=new Date(st);d.setDate(st.getDate()+i);const k=dk(d),m=cnt(k);h+=`<b class="${ds[k]||''}${k===dk()?' today':''}" title="${k}: ${m} ${czN(m,'lekce','lekce','lekcí')}">${m>1?m:''}</b>`}
+  $('#pCal').innerHTML=h;renderStats();
   $('#pLv').innerHTML=['A','B','C','F'].map(t=>{const ids=[...new Set(DAYS[t].list.map(x=>x[0]))];const a=ids.reduce((s,id)=>s+lvOf(id),0),m=ids.reduce((s,id)=>s+EX[id].lv.length,0);
     return`<div style="display:flex;justify-content:space-between;font-weight:800"><span>${DAYS[t].ico} ${DAYS[t].n}</span><span>${a} / ${m}</span></div><div class="bar"><b class="g-${t}" style="width:${Math.round(100*a/m)}%"></b></div>`}).join('');
   $('#pTests').innerHTML=TESTS.map(t=>{const vals=S.tests.filter(x=>x[t.k]!=null&&x[t.k]!=='').map(x=>+x[t.k]);let ch='';
